@@ -13,7 +13,7 @@
   let resetTarget = null;
   let resumeTarget = null;
   let questionsData = [];
-  let questionsLocked = false;
+  let questionsHaveAttempts = false;
   let editingQuestionId = null;
   let deleteQuestionTarget = null;
   let bankQuestions = [];
@@ -365,7 +365,7 @@
     try {
       const data = await teacherRpc("teacher_questions", { p_exam_slug: cfg.examSlug });
       questionsData = data.questions || [];
-      questionsLocked = !!data.locked;
+      questionsHaveAttempts = !!data.locked;
       renderQuestionList();
     } catch (err) {
       $("questionsMessage").textContent = "Não foi possível carregar as questões.";
@@ -388,13 +388,13 @@
       activeQuestions.length + " ativa(s) • " + questionsData.length + " cadastrada(s)" + difficultySummary;
 
     const lock = $("questionsLockMessage");
-    if (questionsLocked) {
-      lock.textContent = "A estrutura da prova está bloqueada porque já existem tentativas registradas. Para preservar igualdade entre os alunos, questões não podem ser criadas, alteradas, excluídas ou reordenadas enquanto houver tentativas.";
+    if (questionsHaveAttempts) {
+      lock.textContent = "Atenção: esta avaliação já possui tentativas registradas. Você pode editar, criar, excluir ou reordenar questões, mas alterações no gabarito, no valor, na ordem ou nas alternativas podem afetar alunos que ainda estão realizando a prova. As notas já finalizadas permanecem preservadas no histórico. Para manter condições iguais entre aplicações, prefira duplicar o preset.";
       lock.classList.remove("hidden");
     } else {
       lock.classList.add("hidden");
     }
-    $("btnNewQuestion").disabled = questionsLocked;
+    $("btnNewQuestion").disabled = false;
 
     const list = $("questionList");
     list.textContent = "";
@@ -448,26 +448,26 @@
       up.className = "small secondary";
       up.textContent = "↑";
       up.title = "Mover para cima";
-      up.disabled = questionsLocked || index === 0;
+      up.disabled = index === 0;
       up.addEventListener("click", () => moveQuestion(q.id, -1));
 
       const down = document.createElement("button");
       down.className = "small secondary";
       down.textContent = "↓";
       down.title = "Mover para baixo";
-      down.disabled = questionsLocked || index === questionsData.length - 1;
+      down.disabled = index === questionsData.length - 1;
       down.addEventListener("click", () => moveQuestion(q.id, 1));
 
       const edit = document.createElement("button");
       edit.className = "small secondary";
       edit.textContent = "Editar";
-      edit.disabled = questionsLocked;
+      edit.disabled = false;
       edit.addEventListener("click", () => openQuestionEditor(q));
 
       const del = document.createElement("button");
       del.className = "small danger";
       del.textContent = "Excluir";
-      del.disabled = questionsLocked;
+      del.disabled = false;
       del.addEventListener("click", () => openDeleteQuestion(q));
 
       actions.append(up, down, edit, del);
@@ -544,9 +544,9 @@
         existing.stem === q.stem && existing.correct_answer === q.correct_answer
         && JSON.stringify(existing.options) === JSON.stringify(q.options)
       );
-      add.disabled = questionsLocked || duplicate || ![4,5].includes(q.option_count);
+      add.disabled = questionsHaveAttempts || duplicate || ![4,5].includes(q.option_count);
       add.textContent = duplicate ? "Já incluída" : "Adicionar à avaliação";
-      if (questionsLocked) add.title = "A avaliação já possui tentativas; não pode ser modificada.";
+      if (questionsHaveAttempts) add.title = "A avaliação já possui tentativas; não pode ser modificada.";
       if (![4,5].includes(q.option_count)) add.title = "Formato inválido de alternativas.";
       add.addEventListener("click", async () => {
         add.disabled = true;
@@ -597,7 +597,6 @@
   }
 
   function openQuestionEditor(q = null, mode = "exam") {
-    if (questionsLocked && mode !== "bank") return;
     editorMode = mode;
     editingQuestionId = mode === "bank" ? null : (q?.id || null);
     $("questionEditorTitle").textContent = mode === "bank"
@@ -633,7 +632,6 @@
   }
 
   async function saveQuestion() {
-    if (questionsLocked && editorMode !== "bank") return;
     const stem = $("questionStemInput").value.trim();
     const active = $("questionActiveInput").checked;
     let options = [];
@@ -705,7 +703,6 @@
   }
 
   async function moveQuestion(questionId, direction) {
-    if (questionsLocked) return;
     try {
       await teacherRpc("teacher_move_question", {
         p_question_id: questionId,
@@ -718,7 +715,6 @@
   }
 
   function openDeleteQuestion(q) {
-    if (questionsLocked) return;
     deleteQuestionTarget = q;
     $("deleteQuestionText").textContent = `Excluir definitivamente a questão ${q.position}?`;
     $("deleteQuestionModal").classList.remove("hidden");
