@@ -52,9 +52,10 @@ function environment(page,search="",examSlug="4bim-1b-2026",session=true){
    ["teacherChatSection","sala"],["attemptsCard","painel"],["gradeHistoryTable","painel"]]){
   const node=new Node();node.id=id;node.dataset.pageArea=area;areas.push(node);
  }
+ const filename=page==="sala"?"sala-espera":page;
  const location={
-  search,pathname:"/aplicacao_modo_prova/"+page+".html",
-  href:"https://example.org/aplicacao_modo_prova/"+page+".html"+search,
+  search,pathname:"/aplicacao_modo_prova/"+filename+".html",
+  href:"https://example.org/aplicacao_modo_prova/"+filename+".html"+search,
   replaced:null,replace(url){this.replaced=url;}
  };
  const window={
@@ -107,12 +108,12 @@ test("seleção da turma habilita imediatamente os links de Sala e Painel",async
 test("Sala de espera antiga sem preset resolve turma antes de abrir o monitoramento",async()=>{
  const env=environment("sala","?turma=TESTE");
  await env.settle();
- assert.equal(env.location.replaced,"sala.html?exame="+LAB+"&turma=TESTE");
+ assert.equal(env.location.replaced,"sala-espera.html?exame="+LAB+"&turma=TESTE");
 });
 test("link antigo de sala com preset da turma errada é corrigido",async()=>{
  const env=environment("sala","?avaliacao=simulado&turma=TESTE","simulado-4bim-1b-2026");
  await env.settle();
- assert.equal(env.location.replaced,"sala.html?exame="+LAB+"&turma=TESTE");
+ assert.equal(env.location.replaced,"sala-espera.html?exame="+LAB+"&turma=TESTE");
 });
 test("Painel de controle direto sem contexto abre avaliação da turma regular",async()=>{
  const env=environment("painel");
