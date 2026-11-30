@@ -15,7 +15,7 @@ test("sala de espera dispõe de rota autenticada e navegação própria",()=>{
   assert.match(loader,/const session=await mode\.validTeacherSession\(\)/);
   assert.match(loader,/if\(!session\?\.access_token\)\{goToLogin\(\);return;\}/);
   assert.match(shell,/href="sala-espera\.html" data-page-link="sala"/);
-  assert.match(read("teacher-login.js"),/painel\|sala-espera\|questoes/);
+  assert.match(read("teacher-login.js"),/turmas\|painel\|sala-espera\|questoes/);
   assert.match(loader,/sala:\{title:"Sala de espera"/);
 });
 
@@ -31,8 +31,9 @@ test("módulos de supervisão e comunicação só executam na sala",()=>{
   assert.doesNotMatch(loader,/for\(const src of \[[^\]]*"monitoramento\.js"/);
 });
 
-test("salvamento de turma, liberações, acompanhamento e chat preservam RPCs",()=>{
- for(const fn of ["teacher_supervision_roster_by_class","teacher_supervision_configure_v3",
+test("vínculo gerenciado por turma, liberação, acompanhamento e chat preservados",()=>{
+ assert.match(read("teacher-classes.js"),/teacher_class_set_exam/);
+ for(const fn of ["teacher_supervision_roster_by_class",
    "teacher_supervision_authorize","teacher_supervision_authorize_all",
    "teacher_supervision_resolve_help"])
    assert.ok(monitor.includes(fn),fn);
@@ -54,8 +55,8 @@ test("painel mantém resultados e histórico com resumo de pedidos de ajuda",()=
  assert.match(help,/link\.href="sala-espera\.html"\+window\.location\.search/);
 });
 
-test("trocar turma e logout não deixam alertas incorretos",()=>{
- assert.match(monitor,/function showSwitchingClass\(\)/);
+test("identificação da turma e logout não deixam alertas incorretos",()=>{
+ assert.match(monitor,/classFromUrl\(\)/);
  assert.match(monitor,/supervisionHelpAlert/);
  assert.match(monitor,/modo-prova:teacher-logout/);
  assert.match(help,/modo-prova:teacher-logout/);
@@ -64,11 +65,12 @@ test("trocar turma e logout não deixam alertas incorretos",()=>{
 });
 
 test("links de páginas mantêm a avaliação ao alternar entre seções",()=>{
- assert.match(loader,/a\.href=a\.getAttribute\("href"\)\.split\("\?"\)\[0\]\+window\.location\.search/);
+ assert.match(loader,/a\.href=base\+window\.location\.search/);
+ assert.match(loader,/encodeURIComponent\(classGroup\)/);
  assert.match(loader,/window\.location\.href=path\+target/);
- for(const p of ["painel.html","sala-espera.html","questoes.html","avaliacoes.html","alunos.html"]){
+ for(const p of ["turmas.html","painel.html","sala-espera.html","questoes.html","avaliacoes.html","alunos.html"]){
    assert.match(read(p),/data-teacher-page="/);
-   assert.match(read(p),/teacher-pages\.js\?rev=20261127-sala-dedicada-1/);
+   assert.match(read(p),/teacher-pages\.js\?rev=20261130-turmas-1/);
  }
 });
 
