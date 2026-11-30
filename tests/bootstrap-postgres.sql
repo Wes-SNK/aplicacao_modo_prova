@@ -38,6 +38,25 @@ CREATE TABLE public.questions(
  explanation text,difficulty text,
  UNIQUE(exam_id,position)
 );
+-- Estrutura mínima da biblioteca e dos presets para os testes 024.
+CREATE TABLE public.exam_presets(
+ exam_id uuid PRIMARY KEY REFERENCES public.exams(id) ON DELETE CASCADE,
+ created_by uuid NOT NULL,
+ archived boolean NOT NULL DEFAULT false,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.question_bank(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ subject text NOT NULL DEFAULT 'Geral',
+ topic text,stem text NOT NULL,options jsonb NOT NULL,
+ correct_answer text NOT NULL,explanation text,
+ points numeric NOT NULL DEFAULT 1,
+ source_label text NOT NULL DEFAULT 'Criada no banco',
+ source_question_id uuid,
+ fingerprint text NOT NULL UNIQUE,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ difficulty text
+);
 CREATE TABLE public.attempts(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  exam_id uuid NOT NULL REFERENCES public.exams(id),
