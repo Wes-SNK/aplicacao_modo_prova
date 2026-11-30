@@ -49,7 +49,7 @@ test("Política de otimização não pode alterar correção nem criar ocorrênc
   const lobby=read("lobby.js");
   const student=read("student.js");
   const html=read("index.html"),preview=read("preview-aluno.html");
-  assert.match(lobby,/roomTimer=setInterval\(poll,6500\)/);
+  assert.match(lobby,/roomTimer=setInterval\(poll,2000\)/);
   assert.match(lobby,/pollBusy/);
   assert.match(lobby,/avatarNodes=new Map\(\)/);
   assert.match(lobby,/movementSender\.push/);
@@ -62,9 +62,9 @@ test("Política de otimização não pode alterar correção nem criar ocorrênc
   assert.match(student,/record_violation/);
   for(const page of [html,preview]){
     assert.ok(page.indexOf('src="client-performance.js?v=20261126-turma30"') <
-      page.indexOf('src="lobby.js?v=20261126-turma30"'));
-    assert.match(page,/id="lobbySimpleMode"/);
-    assert.match(page,/styles\.css\?v=20261126-turma30/);
+      page.indexOf('src="lobby.js?v=20261127-movimento2"'));
+    assert.doesNotMatch(page,/id="lobbySimpleMode"/);
+    assert.match(page,/styles\.css\?v=20261127-movimento2/);
   }
   const css=read("styles.css");
   assert.match(css,/@media \(pointer: coarse\)/);
