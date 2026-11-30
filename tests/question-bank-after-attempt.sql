@@ -1,13 +1,15 @@
 -- Integração reversível de adição de questões do banco e montagem automática.
 -- Não altera registros reais: INSERTs e RPCs estão dentro de BEGIN/ROLLBACK.
 BEGIN;
+INSERT INTO public.question_bank(id,subject,stem,options,correct_answer,points,source_label,fingerprint,difficulty)
+VALUES ('f2000000-0000-4000-8000-000000000006',
+  'Lógica de Programação','Questão fictícia para teste isolado',
+  '[{"key":"A","text":"Alternativa A"},{"key":"B","text":"Alternativa B"},{"key":"C","text":"Alternativa C"},{"key":"D","text":"Alternativa D"}]'::jsonb,
+  'A',1,'Teste transacional de CI',
+  'ci-question-bank-after-attempt-20261130','facil');
 CREATE TEMP TABLE ci_bank_source AS
 SELECT id,subject,difficulty FROM public.question_bank
-WHERE subject IN ('Lógica de Programação','HTML/CSS',
-                  'Arquitetura e Manutenção','Planejamento de Carreira e IA')
-  AND difficulty IN ('facil','media','dificil')
-  AND public._valid_objective_options(options,correct_answer)
-ORDER BY id LIMIT 1;
+WHERE id='f2000000-0000-4000-8000-000000000006';
 GRANT SELECT ON ci_bank_source TO authenticated;
 DO $test$
 BEGIN
