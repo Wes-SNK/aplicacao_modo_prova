@@ -95,7 +95,7 @@
       const target=/^preset-[0-9a-f]{32}$/.test(selected)
         ? "?exame="+encodeURIComponent(selected)
         : selected==="simulado-4bim-1b-2026" ? "?avaliacao=simulado"
-          :selected==="prova-4bim-1b-2026" ? "?avaliacao=prova" : "";
+          :selected==="prova-4bim-1b-2026" ? "?avaliacao=prova" : "?avaliacao=anterior";
       const group=new URLSearchParams(window.location.search).get("turma");
       window.location.href=path+target+(group?(target?"&":"?")+"turma="+encodeURIComponent(group):"");
     });
