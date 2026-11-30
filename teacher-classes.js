@@ -13,7 +13,7 @@
  const examQuery=slug=>/^preset-[0-9a-f]{32}$/.test(slug)
     ? "?exame="+encodeURIComponent(slug)
     :slug==="simulado-4bim-1b-2026"?"?avaliacao=simulado"
-    :slug==="prova-4bim-1b-2026"?"?avaliacao=prova":"";
+    :slug==="prova-4bim-1b-2026"?"?avaliacao=prova":"?avaliacao=anterior";
  const scopedUrl=(page,slug,group)=>{
     const query=examQuery(slug);
     return page+query+(query?"&":"?")+"turma="+encodeURIComponent(group);
