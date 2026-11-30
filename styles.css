@@ -1109,3 +1109,16 @@ body.lobby-no-scroll{overflow:hidden;}
 .class-entry-page a.class-selection-card:hover,.class-entry-page a.class-selection-card:focus-visible{
  border-color:#1976bf;background:#eef7ff;
 }
+
+/* Gestão de alunos: seleção explícita de turma e exceções autorizadas. */
+.student-selector{grid-column:1/-1;}
+.student-extra-configuration{grid-column:1/-1;padding:12px 14px;
+  border:1px solid #d2dee8;border-radius:10px;background:#f6f9fc;}
+#studentExtraClassesPanel{margin-top:12px;padding-top:10px;
+  border-top:1px solid #cbd9e3;}
+#studentExtraClasses{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.student-extra-class-option{display:flex;align-items:center;gap:8px;
+  min-height:44px;padding:8px 12px;background:#fff;
+  border:1px solid #c6d6e2;border-radius:8px;cursor:pointer;}
+.student-extra-class-option input{width:18px;height:18px;}
+#studentEditSelect,#studentAdminClass{width:100%;max-width:100%;}
