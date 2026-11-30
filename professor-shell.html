@@ -25,11 +25,12 @@
     </section>
 
     <nav id="teacherMainNav" class="teacher-main-nav hidden" aria-label="Seções do painel do professor">
-      <a href="painel.html" data-page-link="painel">Painel de controle</a>
+      <a href="turmas.html" data-page-link="turmas">Turmas</a>
+      <a href="painel.html" data-page-link="painel">Resultados</a>
       <a href="sala-espera.html" data-page-link="sala">Sala de espera</a>
       <a href="questoes.html" data-page-link="questoes">Questões</a>
       <a href="avaliacoes.html" data-page-link="avaliacoes">Avaliações e presets</a>
-      <a href="alunos.html" data-page-link="alunos">Alunos e turmas</a>
+      <a href="alunos.html" data-page-link="alunos">Alunos</a>
     </nav>
     <section id="teacherPageHeader" class="teacher-page-heading hidden">
       <div>
@@ -46,6 +47,50 @@
       </label>
     </section>
     <section id="teacherDashboard" class="hidden">
+      <section id="teacherClassesPanel" data-page-area="turmas" class="card class-manager">
+        <div class="section-head">
+          <div>
+            <h2>Minhas turmas</h2>
+            <p class="muted">Primeiro escolha a turma. Depois defina qual avaliação está em uso e acompanhe seus estudantes.</p>
+          </div>
+          <button id="classRefresh" type="button" class="secondary">Atualizar turmas</button>
+        </div>
+        <p id="classManagerMessage" class="field-help" role="status" aria-live="polite">Consultando turmas…</p>
+        <div id="classList" class="class-list" aria-label="Selecione uma turma"></div>
+        <section id="classDetailPanel" class="class-detail hidden" aria-label="Configuração da turma">
+          <div class="section-head">
+            <div>
+              <h3 id="classDetailName">Turma selecionada</h3>
+              <p id="classDetailStudents" class="muted"></p>
+            </div>
+            <a href="alunos.html" class="preset-action-link">Gerenciar estudantes</a>
+          </div>
+          <p><strong>Avaliação em uso:</strong> <span id="classSelectedExam">—</span></p>
+          <p id="classExamStatus" class="field-help"></p>
+          <div class="class-configure">
+            <label for="classExamSelect">Escolher a avaliação desta turma</label>
+            <select id="classExamSelect"><option value="">Carregando avaliações…</option></select>
+            <div id="classSelectionWarning" class="message warn hidden" role="status">
+              Esta seleção ainda não foi salva. O vínculo atual continua em uso até você confirmar.
+            </div>
+            <button id="classSetExam" type="button" class="primary" disabled>Definir avaliação em uso</button>
+          </div>
+          <div class="class-quick-links" aria-label="Ações da turma">
+            <a id="classMonitorLink" class="preset-action-link hidden" href="#">Sala de espera e autorizações</a>
+            <a id="classResultsLink" class="preset-action-link hidden" href="#">Resultados e notas</a>
+            <a id="classQuestionsLink" class="preset-action-link hidden" href="#">Questões da avaliação</a>
+          </div>
+          <div class="class-student-link">
+            <p><strong>Link fixo dos estudantes</strong></p>
+            <p class="field-help">Este endereço continua o mesmo quando você troca a avaliação da turma.</p>
+            <div class="toolbar">
+              <a id="classStudentLink" class="preset-action-link" href="#" target="_blank" rel="noopener noreferrer">Abrir link da turma</a>
+              <button id="classCopyLink" type="button" class="secondary" disabled>Copiar link da turma</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
       <section id="presetManager" data-page-area="avaliacoes" class="card presets-manager">
         <div class="section-head">
           <div>
@@ -145,13 +190,14 @@
           <span id="supervisionStatusBadge" class="pill">Consultando…</span>
         </div>
         <div class="supervision-settings">
-          <div>
-            <label for="supervisionClass">Turma vinculada à avaliação</label>
-            <select id="supervisionClass"><option value="">Selecione uma turma…</option></select>
+          <p class="field-help">Esta sala utiliza a avaliação escolhida na página <strong>Turmas</strong>. Para trocar a avaliação, volte à configuração da turma.</p>
+          <div class="hidden" aria-hidden="true">
+            <label for="supervisionClass">Turma em acompanhamento</label>
+            <select id="supervisionClass" disabled><option value="">Consultando…</option></select>
+            <button id="supervisionSave" type="button" disabled>Vínculo gerenciado em Turmas</button>
           </div>
-          <p class="field-help">Os estudantes entram diretamente na sala de espera. O início da prova depende da liberação do professor.</p>
           <div class="toolbar">
-            <button id="supervisionSave" type="button" class="primary">Vincular turma à avaliação</button>
+            <a href="turmas.html" id="supervisionBackToClass" class="preset-action-link">Voltar à turma</a>
             <button id="supervisionRefresh" type="button" class="secondary">Atualizar monitoramento</button>
             <button id="supervisionExport" type="button" class="secondary">Exportar CSV</button>
           </div>
