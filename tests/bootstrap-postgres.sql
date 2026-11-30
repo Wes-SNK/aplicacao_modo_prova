@@ -101,3 +101,22 @@ AS $fn$ SELECT jsonb_typeof(p_options)='array'
 CREATE FUNCTION public._grade_attempt(p_attempt_id uuid)
 RETURNS TABLE(score numeric,max_score numeric) LANGUAGE sql
 AS $fn$ SELECT 1::numeric,1::numeric $fn$;
+
+-- A consulta resumida de questões, criada nas migrações iniciais em produção,
+-- é reproduzida para permitir testes das RPCs de edição no contêiner isolado.
+CREATE OR REPLACE FUNCTION public.teacher_questions(p_exam_slug text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='public' AS $fn$
+DECLARE e public.exams; qs jsonb;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Acesso negado';END IF;
+ SELECT * INTO e FROM public.exams WHERE slug=p_exam_slug;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Avaliação não encontrada';END IF;
+ SELECT coalesce(jsonb_agg(jsonb_build_object(
+ 'id',q.id,'position',q.position,'stem',q.stem,'options',q.options,
+ 'correct_answer',q.correct_answer,'points',q.points,'difficulty',q.difficulty,
+ 'active',q.active) ORDER BY q.position),'[]'::jsonb) INTO qs
+ FROM public.questions q WHERE q.exam_id=e.id;
+ RETURN jsonb_build_object(
+ 'locked',EXISTS(SELECT 1 FROM public.attempts WHERE exam_id=e.id),
+ 'questions',qs);
+END;$fn$;
