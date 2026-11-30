@@ -2,6 +2,16 @@
 
 Aplicação 100% web para avaliações em laboratório. Não exige instalação no computador do aluno.
 
+## Correção do acesso à sala e restauração do painel (30/11/2026)
+
+A navegação anterior encaminhava **Sala de espera** e **Painel de controle** de volta para `turmas.html` quando a URL não trazia um preset. Os links agora são atualizados no instante em que o professor seleciona a turma, e as páginas operacionais resolvem a avaliação em uso pelo Supabase quando são abertas sem parâmetros. URLs com turma e avaliação discordantes são corrigidas antes de carregar o monitoramento.
+
+O `painel.html` reúne novamente **monitoramento e liberação individual/coletiva** (`monitoramento.js`), **tentativas e status**, **Continuar de onde parou**, **Nova tentativa (do zero)**, **ocorrências**, **notas e histórico**. Os botões de continuar/reiniciar só aparecem para um aluno **depois de existir uma tentativa**; quando não há tentativas, um aviso explica isso. A página `sala-espera.html` permanece dedicada ao monitoramento e ao chat supervisionado. A área `Turmas` continua sendo a referência para definir a avaliação em uso.
+
+Revisões de cache `20261130-controle-integrado-1`. Regressão de navegação e de painéis em `tests/teacher-operational-navigation.test.cjs` e `tests/sala-espera-navigation.test.cjs`, mais a suíte integral de CI. As regras do Supabase e o histórico de notas não foram alterados nesta correção.
+
+**Teste manual recomendado:** entrar em `turmas.html`, selecionar TESTE, abrir o Painel de controle, conferir os três estudantes, abrir Sala de espera e conferir o chat. Somente depois que o aluno iniciar uma tentativa será exibida a ação de reinício/continuação na tabela de tentativas.
+
 ## Fluxo atual: gestão por turma (30/11/2026)
 
 **Esta seção substitui as instruções históricas de ingresso por código, avaliação padrão e botão "Vincular turma à avaliação" que ainda aparecem no histórico do README.** Os arquivos de código atuais ficam na raiz do repositório.
