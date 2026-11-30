@@ -365,8 +365,9 @@
   }
   function renderAutofill(rec) {
     const show = !!rec && rec.custom && !rec.archived &&
-      !rec.is_active && rec.question_count === 0 && rec.attempts_count === 0;
+      !rec.is_active && rec.question_count === 0;
     $("presetAutofill").classList.toggle("hidden",!show);
+    $("presetAutofillAttemptsWarning").classList.toggle("hidden",!show || !(Number(rec?.attempts_count)>0));
   }
   async function autoFill() {
     const rec = records.find(x=>x.slug===cfg.examSlug);
