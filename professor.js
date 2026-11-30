@@ -544,9 +544,8 @@
         existing.stem === q.stem && existing.correct_answer === q.correct_answer
         && JSON.stringify(existing.options) === JSON.stringify(q.options)
       );
-      add.disabled = questionsHaveAttempts || duplicate || ![4,5].includes(q.option_count);
+      add.disabled = duplicate || ![4,5].includes(q.option_count);
       add.textContent = duplicate ? "Já incluída" : "Adicionar à avaliação";
-      if (questionsHaveAttempts) add.title = "A avaliação já possui tentativas; não pode ser modificada.";
       if (![4,5].includes(q.option_count)) add.title = "Formato inválido de alternativas.";
       add.addEventListener("click", async () => {
         add.disabled = true;
