@@ -1079,3 +1079,26 @@ body.lobby-no-scroll{overflow:hidden;}
 #teacherHelpSummary h2{margin:0 0 6px;}
 #teacherHelpSummary p{margin:0;line-height:1.5;color:#583c08;}
 #teacherHelpSummary .section-head{align-items:center;}
+
+/* Gestão centrada na turma. As ações e os vínculos são acessíveis por teclado. */
+.class-manager .class-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0;}
+.class-selection-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  width:100%;min-height:120px;padding:18px;border:2px solid #cfdae5;border-radius:12px;
+  background:#fff;color:#18344b;text-align:left;cursor:pointer;}
+.class-selection-card strong{font-size:1.08rem;}
+.class-selection-card span,.class-selection-card small{color:#506274;}
+.class-selection-card.selected{border-color:#1976bf;background:#edf6ff;box-shadow:0 0 0 2px #c0e4ff;}
+.class-selection-card:focus-visible{outline:3px solid #ffbd21;outline-offset:3px;}
+.class-manager .class-detail{border-top:1px solid #dbe5ee;padding-top:20px;margin-top:12px;}
+.class-manager .class-configure{display:grid;gap:10px;margin:16px 0 20px;max-width:780px;}
+.class-manager .class-configure select{width:100%;}
+.class-manager .class-configure button{justify-self:start;}
+.class-manager .class-quick-links{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;}
+.class-manager .class-quick-links a{display:inline-flex;align-items:center;min-height:42px;padding:8px 12px;}
+.class-manager .class-student-link{background:#f1f7fb;border:1px solid #cbdbe6;border-radius:10px;padding:14px;margin-top:18px;}
+.class-manager .class-student-link p{margin:0 0 7px;}
+.class-manager .class-student-link .toolbar{margin-top:12px;}
+@media(max-width:560px){
+ .class-manager .class-list{grid-template-columns:1fr;}
+ .class-manager .class-configure button{width:100%;}
+}
