@@ -65,7 +65,8 @@ test("identificação da turma e logout não deixam alertas incorretos",()=>{
 });
 
 test("links de páginas mantêm a avaliação ao alternar entre seções",()=>{
- assert.match(loader,/a\.href=base\+window\.location\.search/);
+ assert.match(loader,/hasExam\?base\+window\.location\.search/);
+ assert.match(loader,/ModeProvaUpdateClassNavigation/);
  assert.match(loader,/encodeURIComponent\(classGroup\)/);
  assert.match(loader,/window\.location\.href=path\+target/);
  for(const p of ["turmas.html","painel.html","sala-espera.html","questoes.html","avaliacoes.html","alunos.html"]){
