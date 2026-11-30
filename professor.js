@@ -74,7 +74,7 @@
       session = await validTeacherSession();
       setMessage($("teacherLoginMessage"), "", "info");
       showDashboard();
-      await refreshDashboard();
+      if (document.body.dataset.teacherPage !== "turmas") await refreshDashboard();
       if (document.body.dataset.teacherPage === "questoes") {
         await loadQuestions();
         await loadBankQuestions();
@@ -978,7 +978,7 @@
     session = await validTeacherSession();
     if (session) {
       showDashboard();
-      await refreshDashboard();
+      if (document.body.dataset.teacherPage !== "turmas") await refreshDashboard();
       if (document.body.dataset.teacherPage === "questoes") {
         await loadQuestions();
         await loadBankQuestions();
