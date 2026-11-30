@@ -145,6 +145,7 @@
     $("examActiveBadge").className = data.is_active ? "pill ok" : "pill danger";
 
     const rows = data.attempts || [];
+    $("attemptsEmptyNotice").classList.toggle("hidden",rows.length>0);
     $("statTotal").textContent = rows.length;
     $("statProgress").textContent = rows.filter(r => r.status === "in_progress").length;
     $("statFinished").textContent = rows.filter(r => ["submitted","auto_submitted"].includes(r.status)).length;
