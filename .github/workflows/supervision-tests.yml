@@ -72,6 +72,8 @@ jobs:
           test -s migrations/020_visualizacao_turma_selecionada.sql
           test -s migrations/021_chat_sala_espera.sql
           test -s migrations/022_historico_notas_imutavel.sql
+          test -s migrations/023_edicao_questoes_com_alerta.sql
+          test -s migrations/024_adicao_questoes_com_tentativas.sql
       - name: Apply migrations to isolated PostgreSQL and test real authorization rules
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/bootstrap-postgres.sql
@@ -90,3 +92,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/chat-supervised.sql
           psql -v ON_ERROR_STOP=1 -f migrations/022_historico_notas_imutavel.sql
           psql -v ON_ERROR_STOP=1 -f tests/grade-history-db.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/023_edicao_questoes_com_alerta.sql
+          psql -v ON_ERROR_STOP=1 -f tests/question-edit-after-attempt.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/024_adicao_questoes_com_tentativas.sql
+          psql -v ON_ERROR_STOP=1 -f tests/question-bank-after-attempt.sql
