@@ -125,3 +125,85 @@ test("página pública escolhe turma sem exibir dados de alunos",async()=>{
  assert.equal(children[1].href,"turma.html?turma=1%C2%BA%20INF%20-%20B");
  assert.match(get("publicClassMessage").textContent,/Selecione a turma/);
 });
+
+test("professor seleciona turma, altera avaliação e obtém links coerentes",async()=>{
+ const registry=new Map();
+ class MockNode{
+  constructor(tag="div"){
+   this.tagName=tag;this.children=[];this.listeners={};this.dataset={};
+   this.textContent="";this.value="";this.disabled=false;this.href="";
+   this.classList={add(){},remove(){},toggle(){}};
+  }
+  append(...nodes){this.children.push(...nodes);}
+  appendChild(node){this.children.push(node);}
+  add(node){this.children.push(node);}
+  setAttribute(name,value){this[name]=value;}
+  removeAttribute(name){delete this[name];}
+  addEventListener(name,fn){this.listeners[name]=fn;}
+ }
+ const get=id=>{
+   if(!registry.has(id))registry.set(id,new MockNode());
+   return registry.get(id);
+ };
+ const details={
+  classes:[
+   {class_group:"1º INF - B",student_count:29,exam_slug:"simulado-4bim-1b-2026",
+     exam_title:"Simulado",exam_is_active:true,question_count:20,attempt_count:0,help_count:0},
+   {class_group:"TESTE",student_count:3,exam_slug:"preset-1234567890abcdef1234567890abcdef",
+     exam_title:"Laboratório",exam_is_active:true,question_count:5,attempt_count:0,help_count:0}
+  ],
+  exams:[
+   {slug:"preset-1234567890abcdef1234567890abcdef",title:"Laboratório",question_count:5,is_active:true},
+   {slug:"prova-4bim-1b-2026",title:"Prova bimestral",question_count:40,is_active:false}
+  ]
+ };
+ const assignments=[];
+ const window={
+  ModeProva:{
+   validTeacherSession:async()=>({access_token:"sessao-professor"}),
+   rpc:async(name,args,token)=>{
+    assert.equal(token,"sessao-professor");
+    if(name==="teacher_class_overview")return details;
+    if(name==="teacher_class_set_exam"){
+     assignments.push(args);
+     const c=details.classes.find(c=>c.class_group===args.p_class_group);
+     c.exam_slug=args.p_exam_slug;c.exam_title="Prova bimestral";
+     c.exam_is_active=false;c.question_count=40;
+     return {ok:true};
+    }
+    throw Error("RPC inesperada: "+name);
+   }
+  },
+  location:{search:"?turma=TESTE",
+     href:"https://example.org/aplicacao_modo_prova/turmas.html?turma=TESTE"},
+  history:{replaceState(){}},
+  confirm:()=>true,
+  prompt(){}
+ };
+ const document={
+  body:{dataset:{teacherPage:"turmas"}},getElementById:get,
+  createElement:tag=>new MockNode(tag)
+ };
+ vm.runInNewContext(read("teacher-classes.js"),{
+  window,document,Option:class{constructor(text,value){this.text=text;this.value=value;}},
+  URL,URLSearchParams,encodeURIComponent
+ });
+ for(let i=0;i<10;i++)await Promise.resolve();
+ assert.equal(get("classList").children.length,2);
+ assert.equal(get("classExamSelect").value,"preset-1234567890abcdef1234567890abcdef");
+ assert.equal(get("classCopyLink").dataset.url,
+  "https://example.org/aplicacao_modo_prova/turma.html?turma=TESTE");
+ assert.match(get("classMonitorLink").href,/sala-espera\.html\?exame=preset-/);
+ get("classExamSelect").value="prova-4bim-1b-2026";
+ get("classExamSelect").listeners.change();
+ assert.equal(get("classSetExam").disabled,false);
+ await get("classSetExam").listeners.click();
+ assert.equal(assignments.length,1);
+ assert.equal(assignments[0].p_class_group,"TESTE");
+ assert.equal(assignments[0].p_exam_slug,"prova-4bim-1b-2026");
+ assert.equal(get("classResultsLink").href,"painel.html?avaliacao=prova&turma=TESTE");
+ assert.equal(get("classSetExam").disabled,true);
+ assert.equal(get("classCopyLink").dataset.url,
+  "https://example.org/aplicacao_modo_prova/turma.html?turma=TESTE",
+  "O link da turma não deve mudar com a avaliação");
+});
