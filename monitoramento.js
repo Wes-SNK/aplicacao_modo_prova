@@ -7,7 +7,7 @@
   "use strict";
   const mp=window.ModeProva;
   const $=id=>document.getElementById(id);
-  let data=null,loading=false,changing=false,dirty=false,requestVersion=0;
+  let data=null,loading=false,changing=false,requestVersion=0;
   const formatTime=seconds=>{
     if(seconds==null)return "—";
     const n=Math.max(0,Number(seconds));
@@ -17,30 +17,32 @@
   const secSince=(date,now=Date.now())=>date ? Math.max(0,(now-Date.parse(date))/1000) : Infinity;
   const isRecent=(date,now)=>secSince(date,now)<=25;
   function announce(s){$("supervisionMessage").textContent=s;}
-  const studentPage = () => {
-    const slug=mp.cfg.examSlug;
-    const qs=/^preset-[0-9a-f]{32}$/.test(slug)
-      ? "?exame="+encodeURIComponent(slug)
-      : slug==="simulado-4bim-1b-2026" ? "?avaliacao=simulado"
-        : slug==="prova-4bim-1b-2026" ? "?avaliacao=prova" : "";
-    return new URL("index.html"+qs,window.location.href).href;
+  const classFromUrl=()=>new URLSearchParams(window.location.search).get("turma");
+  const studentPage=()=>{
+    const group=data?.class_group||classFromUrl();
+    return group?new URL("turma.html?turma="+encodeURIComponent(group),window.location.href).href:null;
   };
   function syncStudentLink(){
-    $("supervisionStudentLink").href=studentPage();
+    const url=studentPage();
+    const link=$("supervisionStudentLink");
+    link.classList.toggle("hidden",!url);
+    if(url)link.href=url;
+    else link.removeAttribute("href");
+    const back=$("supervisionBackToClass");
+    const group=data?.class_group||classFromUrl();
+    back.href="turmas.html"+(group?"?turma="+encodeURIComponent(group):"");
     const a=document.querySelector(".supervision-guide a[href='avaliacoes.html']");
-    if(a) a.href="avaliacoes.html"+window.location.search;
+    if(a)a.href="avaliacoes.html"+window.location.search;
   }
   function renderInstructions(){
     if(!data)return;
     const msg=data.preview_only
-      ? "Você está visualizando "+data.class_group+", mas a avaliação continua vinculada a "+
-        (data.configured_class_group||"nenhuma turma")+
-        ". Para liberar provas dessa turma, confirme a vinculação em Vincular turma à avaliação."
+      ? "A turma escolhida não corresponde à avaliação em uso. Volte à página Turmas para selecionar a avaliação correta."
       : !data.enabled
-      ? "Selecione a turma e clique em Vincular turma à avaliação. A entrada na sala de espera é automática, mas iniciar a prova exige sua liberação."
+      ? "A sala desta turma ainda não está habilitada. Abra Turmas para selecionar a avaliação em uso."
       : !data.is_active
-        ? "Os estudantes já podem entrar no pátio virtual. Para iniciar a prova, libere os alunos e publique a avaliação em Avaliações e presets."
-        : "Compartilhe o link com a turma. Cada aluno entra diretamente no pátio ao informar seu nome. Quando desejar, clique em Liberar prova. O cronômetro só começa quando o aluno confirmar as regras.";
+        ? "Os estudantes já podem entrar na sala de espera pelo link fixo da turma. Para começar, publique a avaliação em Avaliações e presets e libere os alunos."
+        : "Compartilhe o link fixo da turma. Os estudantes entram no pátio com o nome cadastrado; a prova começa somente depois da liberação e confirmação das regras.";
     $("supervisionInstructions").textContent=msg;
   }
   async function trpc(name,args={}){
@@ -91,15 +93,11 @@
       : data.enabled?"Supervisão ligada":"Supervisão desativada";
     $("supervisionStatusBadge").className=data.enabled?"pill ok":"pill";
     renderInstructions();
-    if(!dirty){
-      const sel=$("supervisionClass");
-      const old=sel.value;
-      sel.textContent="";
-      const none=new Option("Selecione uma turma…","");
-      sel.appendChild(none);
-      (data.classes||[]).forEach(name=>sel.appendChild(new Option(name,name)));
-      sel.value=data.class_group||old||"";
-    }
+    const sel=$("supervisionClass");
+    sel.textContent="";
+    if(data.class_group)sel.appendChild(new Option(data.class_group,data.class_group));
+    sel.value=data.class_group||"";
+    syncStudentLink();
     const students=Array.isArray(data.students)?data.students:[];
     const pendingHelp=students.filter(s=>s.help_pending);
     const helpAlert=$("supervisionHelpAlert");
@@ -181,7 +179,7 @@
        changing || $("teacherDashboard").classList.contains("hidden"))return;
     if(loading && !force)return;
     const version=++requestVersion;
-    const selectedGroup=$("supervisionClass").value;
+    const selectedGroup=classFromUrl()||null;
     loading=true;
     $("supervisionStatusBadge").textContent="Consultando turmas…";
     announce("Consultando os alunos cadastrados…");
@@ -195,7 +193,7 @@
       data=result;render();
       announce("Turma "+(result.class_group||"não selecionada")+": "+
         result.students.length+" estudante(s) ativo(s)."+
-        (result.preview_only?" Visualização apenas: salve a vinculação para liberar a prova.":""));
+        (result.preview_only?" Confira a avaliação escolhida em Turmas.":""));
     }catch(err){
       if(version!==requestVersion)return;
       const error=err.message||String(err);
@@ -234,28 +232,10 @@
   async function perform(callback){
     if(changing)return;
     changing=true;
-    $("supervisionSave").disabled=true;
     $("supervisionAuthorizeAll").disabled=true;
     try{await callback();}
     catch(err){announce("Operação não concluída: "+(err.message||err));}
-    finally{changing=false;$("supervisionSave").disabled=false;render();}
-  }
-  async function save(){
-    const group=$("supervisionClass").value;
-    if(!group){announce("Escolha uma turma antes de vincular.");return;}
-    if(!window.confirm("Vincular a turma "+group+" a esta avaliação?"+
-      "\nOs alunos entrarão diretamente na sala de espera e você liberará o início da prova."+
-      "\nA alteração é exclusiva desta avaliação."))return;
-    await perform(async()=>{
-      const res=await trpc("teacher_supervision_configure_v3",{
-        p_exam_slug:mp.cfg.examSlug,p_class_group:group,p_enabled:true
-      });
-      if(!res?.ok)throw new Error("Configuração não confirmada.");
-      announce("Turma "+group+" vinculada à avaliação com supervisão do início.");
-    });
-    await refresh(true);
-    dirty=false;
-    if(data)render();
+    finally{changing=false;render();}
   }
   async function authorize(s,yes){
     if(!window.confirm((yes?"Liberar início da prova para ":"Bloquear início da prova de ")+s.name+"?"))return;
@@ -300,12 +280,12 @@
     mp.downloadText("monitoramento-"+mp.cfg.examSlug+".csv","\uFEFF"+
       rows.map(row=>row.map(escapeCsv).join(",")).join("\r\n"),"text/csv;charset=utf-8");
   }
-  $("supervisionSave").addEventListener("click",save);
   $("supervisionCopyLink").addEventListener("click",async()=>{
     const url=studentPage();
+    if(!url){announce("Abra a turma correta antes de copiar o link.");return;}
     try {
       await navigator.clipboard.writeText(url);
-      announce("Link da avaliação copiado. Envie aos estudantes da turma.");
+      announce("Link fixo da turma copiado. Envie aos estudantes.");
     } catch {
       window.prompt("Copie o link da sala de espera:",url);
     }
@@ -315,14 +295,9 @@
   $("supervisionAuthorizeAll").addEventListener("click",authorizeAll);
   $("supervisionExport").addEventListener("click",exportCsv);
   $("supervisionFilter").addEventListener("input",render);
-  $("supervisionClass").addEventListener("change",()=>{
-    dirty=true;
-    showSwitchingClass();
-    refresh(true);
-  });
   window.addEventListener("modo-prova:teacher-ready",refresh);
   window.addEventListener("modo-prova:teacher-logout",()=>{
-    data=null;dirty=false;requestVersion++;
+    data=null;requestVersion++;
     $("supervisionRows").textContent="";
     $("supervisionHelpAlert").classList.add("hidden");
     $("supervisionHelpAlert").textContent="";
