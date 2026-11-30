@@ -216,9 +216,9 @@ test("Login exclusivo: nenhuma opção de presets ou turma aparece antes de aute
 test("Páginas distintas com layout compartilhado e controles preservados",()=>{
  const shell=read("professor-shell.html");
  const scripts=read("teacher-pages.js");
- const sections=["painel","questoes","avaliacoes","alunos"];
+ const sections=["turmas","painel","sala","questoes","avaliacoes","alunos"];
  for(const page of sections){
-  const markup=read(page+".html");
+  const markup=read((page==="sala"?"sala-espera":page)+".html");
   assert.match(markup,new RegExp('data-teacher-page="'+page+'"'));
   assert.match(markup,/teacher-pages\.js/);
   assert.match(shell,new RegExp('data-page-link="'+page+'"'));
@@ -268,7 +268,7 @@ test("Duas permissões independentes; códigos individuais removidos da interfac
  }
  assert.doesNotMatch(read("lobby.js"),/p_access_code|studentAccessCodeInput/);
  assert.doesNotMatch(read("monitoramento.js"),/teacher_student_issue_codes|teacher_supervision_configure_v2/);
- assert.match(read("monitoramento.js"),/teacher_supervision_configure_v3/);
+ assert.match(read("teacher-classes.js"),/teacher_class_set_exam/);
  assert.doesNotMatch(read("monitoramento.js"),/teacher_supervision_lobby_access/);
  assert.doesNotMatch(read("lobby.js"),/lobbyAllowed/);
  assert.match(read("lobby.js"),/Você entrou no pátio virtual/);
@@ -337,23 +337,22 @@ test("Curiosidades são conteúdo educativo local, sem questões ou rede",()=>{
  }
 });
 
-test("Troca de turma no painel não mantém alunos de TESTE nem libera outra turma",()=>{
+test("Turma selecionada não autoriza alunos de outra turma",()=>{
  const monitor=read("monitoramento.js");
  const sql=read("migrations/020_visualizacao_turma_selecionada.sql");
+ const classSql=read("migrations/025_turma_avaliacao_atual.sql");
  assert.match(monitor,/teacher_supervision_roster_by_class/);
- assert.match(monitor,/p_class_group:selectedGroup\|\|null/);
- assert.match(monitor,/supervisionClass"\)\.addEventListener\("change"/);
- assert.match(monitor,/showSwitchingClass\(\)/);
- assert.match(monitor,/refresh\(true\)/);
+ assert.match(monitor,/const selectedGroup=classFromUrl\(\)\|\|null/);
  assert.match(monitor,/requestVersion/);
  assert.match(monitor,/!data\.preview_only && !hasStarted/);
  assert.match(monitor,/data\.enabled && !data\.preview_only/);
- assert.match(monitor,/Visualização apenas: salve a vinculação/);
+ assert.match(monitor,/A turma escolhida não corresponde/);
  assert.match(sql,/configured_class_group/);
  assert.match(sql,/preview_only/);
  assert.match(sql,/s\.class_group=v_target/);
- assert.match(sql,/IF auth\.uid\(\) IS NULL/);
- assert.match(read(".github/workflows/supervision-tests.yml"),/tests\/supervision-class-switch\.sql/);
+ assert.match(classSql,/CREATE TABLE public\.class_current_exam/);
+ assert.match(classSql,/teacher_class_set_exam/);
+ assert.match(read(".github/workflows/supervision-tests.yml"),/supervision-class-switch\.sql/);
 });
 
 test("Avatares reduzidos no mapa sem alterar a lógica de movimentação",()=>{
@@ -364,16 +363,15 @@ test("Avatares reduzidos no mapa sem alterar a lógica de movimentação",()=>{
  assert.match(read("lobby.js"),/student_lobby_move/);
 });
 
-test("Painel sem checkbox, mantém liberação obrigatória do professor",()=>{
+test("Turma define a avaliação, mantendo liberação obrigatória do professor",()=>{
  const markup=read("professor-shell.html"),monitor=read("monitoramento.js");
  assert.doesNotMatch(markup,/id="supervisionEnabled"/);
  assert.doesNotMatch(markup,/Exigir autorização para iniciar/);
- assert.match(markup,/Vincular turma à avaliação/);
- assert.match(markup,/início da prova depende da liberação do professor/);
+ assert.match(markup,/Minhas turmas/);
+ assert.match(markup,/avaliação escolhida na página/);
  assert.doesNotMatch(monitor,/supervisionEnabled/);
- assert.match(monitor,/p_enabled:true/);
- assert.match(monitor,/teacher_supervision_configure_v3/);
+ assert.doesNotMatch(monitor,/teacher_supervision_configure_v3/);
  assert.match(monitor,/teacher_supervision_authorize/);
  assert.match(monitor,/teacher_supervision_roster_by_class/);
- assert.match(monitor,/Vincular a turma/);
+ assert.match(monitor,/turma\.html\?turma=/);
 });
