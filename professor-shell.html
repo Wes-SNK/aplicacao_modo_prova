@@ -357,7 +357,7 @@
             <option value="sem_classificacao">Sem classificação</option>
           </select>
         </div>
-        <div id="questionsLockMessage" class="message warn hidden"></div>
+        <div id="questionsLockMessage" class="message warn hidden" role="alert" aria-live="polite"></div>
         <div id="questionsMessage" class="muted" aria-live="polite"></div>
         <div id="questionList" class="question-list"></div>
       </section>
@@ -539,7 +539,7 @@
     <div class="overlay-card">
       <h2 id="deleteQuestionTitle">Excluir questão</h2>
       <p id="deleteQuestionText" class="lead"></p>
-      <div class="message info">A questão será retirada somente desta avaliação. A versão registrada no banco de questões será preservada. A remoção não é permitida quando houver tentativas registradas.</div>
+      <div class="message info">A questão será retirada somente desta avaliação. A versão registrada no banco de questões será preservada. Se já houver tentativas registradas, a exclusão pode afetar provas em andamento. As notas já finalizadas permanecem preservadas no histórico.</div>
       <div class="modal-actions">
         <button id="btnCancelDeleteQuestion" class="secondary">Cancelar</button>
         <button id="btnConfirmDeleteQuestion" class="danger">Excluir questão</button>
