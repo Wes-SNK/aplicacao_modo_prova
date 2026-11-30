@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
+  <script>
+    // O endereço padrão não presume uma prova antiga. A turma seleciona a aplicação.
+    (() => {
+      const p=new URLSearchParams(window.location.search);
+      if(!p.has("exame")&&!p.has("avaliacao")){
+        const group=p.get("turma");
+        window.location.replace(group
+          ? "turma.html?turma="+encodeURIComponent(group)
+          : "escolher-turma.html");
+      }
+    })();
+  </script>
   <title>Modo Prova</title>
   <link rel="stylesheet" href="styles.css?v=20261127-movimento2">
 </head>
