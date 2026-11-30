@@ -178,8 +178,9 @@ BEGIN
    'f4000000-0000-4000-8000-000000000001',
    'ALUNO CI MULTITURMA','CI TURMA A','{}'::text[],true);
  IF (r->>'ok') IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Remoção confirmada falhou';END IF;
- IF (SELECT count(*) FROM public.students
- WHERE name='ALUNO CI MULTITURMA')<>1
+ r:=public.teacher_students_list();
+ IF (SELECT count(*) FROM jsonb_array_elements(r) x
+ WHERE x->>'name'='ALUNO CI MULTITURMA')<>1
  THEN RAISE EXCEPTION 'Aluno duplicado após remoção';END IF;
  BEGIN
   PERFORM public.student_lobby_join('ci-multi-b','ALUNO CI MULTITURMA');
