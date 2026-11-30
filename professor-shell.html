@@ -282,13 +282,36 @@
           <button id="studentRefresh" class="secondary" type="button">Atualizar lista</button>
         </div>
         <div class="student-manager-form">
+          <div class="student-selector">
+            <label for="studentEditSelect">Selecionar aluno para editar</label>
+            <select id="studentEditSelect" aria-describedby="studentSelectHelp">
+              <option value="">Novo aluno — selecione um cadastro para editar</option>
+            </select>
+            <p id="studentSelectHelp" class="field-help">Escolha o aluno na lista ou utilize o botão Editar da tabela.</p>
+          </div>
           <div>
             <label for="studentAdminName">Nome completo</label>
             <input id="studentAdminName" placeholder="Nome do estudante" maxlength="120" autocomplete="off">
           </div>
           <div>
-            <label for="studentAdminClass">Turma</label>
-            <input id="studentAdminClass" placeholder="Ex.: 1º INF - B" maxlength="80" autocomplete="off">
+            <label for="studentAdminClass">Turma principal</label>
+            <select id="studentAdminClass" aria-describedby="studentClassHelp">
+              <option value="">Selecione uma turma…</option>
+            </select>
+            <p id="studentClassHelp" class="field-help">A turma principal permanece no cadastro. As demais podem ser vinculadas excepcionalmente.</p>
+          </div>
+          <div class="student-extra-configuration">
+            <label class="switch-row">
+              <input id="studentAllowExtraClasses" type="checkbox" aria-controls="studentExtraClassesPanel">
+              <span>
+                <strong>Permitir vínculo excepcional com outras turmas</strong>
+                <small>Útil para alunos de teste. Exige confirmação e não cria outro cadastro.</small>
+              </span>
+            </label>
+            <div id="studentExtraClassesPanel" class="hidden">
+              <p class="field-help">Marque as turmas adicionais. Não alteramos a turma principal nem o histórico das provas.</p>
+              <div id="studentExtraClasses" role="group" aria-label="Turmas adicionais"></div>
+            </div>
           </div>
           <div class="toolbar">
             <button id="studentSave" class="primary" type="button">Cadastrar aluno</button>
