@@ -19,13 +19,13 @@ test("sala de espera dispõe de rota autenticada e navegação própria",()=>{
   assert.match(loader,/sala:\{title:"Sala de espera"/);
 });
 
-test("módulos de supervisão e comunicação só executam na sala",()=>{
+test("supervisão executa no painel e sala; chat permanece dedicado à sala",()=>{
   assert.match(shell,/id="supervisionPanel" data-page-area="sala"/);
   assert.match(shell,/id="teacherChatSection" data-page-area="sala"/);
-  assert.match(monitor,/document\.body\.dataset\.teacherPage!=="sala"/);
+  assert.match(monitor,/!\["sala","painel"\]\.includes\(document\.body\.dataset\.teacherPage\)/);
   assert.match(chat,/document\.body\.dataset\.teacherPage!=="sala"/);
   assert.match(loader,/if\(page==="sala"\)/);
-  assert.match(loader,/await loadScript\("monitoramento\.js"\)/);
+  assert.match(loader,/if\(page==="painel"\|\|page==="sala"\)await loadScript\("monitoramento\.js"\)/);
   assert.match(loader,/await loadScript\("lobby-chat-utils\.js"\)/);
   assert.match(loader,/await loadScript\("chat-professor\.js"\)/);
   assert.doesNotMatch(loader,/for\(const src of \[[^\]]*"monitoramento\.js"/);
@@ -70,7 +70,7 @@ test("links de páginas mantêm a avaliação ao alternar entre seções",()=>{
  assert.match(loader,/window\.location\.href=path\+target/);
  for(const p of ["turmas.html","painel.html","sala-espera.html","questoes.html","avaliacoes.html","alunos.html"]){
    assert.match(read(p),/data-teacher-page="/);
-   assert.match(read(p),/teacher-pages\.js\?rev=20261130-turmas-1/);
+   assert.match(read(p),/teacher-pages\.js\?rev=20261130-controle-integrado-1/);
  }
 });
 
