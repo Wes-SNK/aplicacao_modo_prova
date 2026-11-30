@@ -1102,3 +1102,10 @@ body.lobby-no-scroll{overflow:hidden;}
  .class-manager .class-list{grid-template-columns:1fr;}
  .class-manager .class-configure button{width:100%;}
 }
+
+/* Entrada pública: os links da turma são responsivos e não contêm dados pessoais. */
+.class-entry-page .class-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px;}
+.class-entry-page a.class-selection-card{text-decoration:none;}
+.class-entry-page a.class-selection-card:hover,.class-entry-page a.class-selection-card:focus-visible{
+ border-color:#1976bf;background:#eef7ff;
+}
