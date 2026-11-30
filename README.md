@@ -2,6 +2,28 @@
 
 Aplicação 100% web para avaliações em laboratório. Não exige instalação no computador do aluno.
 
+## Fluxo atual: gestão por turma (30/11/2026)
+
+**Esta seção substitui as instruções históricas de ingresso por código, avaliação padrão e botão "Vincular turma à avaliação" que ainda aparecem no histórico do README.** Os arquivos de código atuais ficam na raiz do repositório.
+
+- **Professor:** `professor.html` autentica e encaminha para `turmas.html`; escolha entre **1º INF - B** e **TESTE**, selecione a avaliação em uso e salve. A própria turma oferece links para **Sala de espera**, **Resultados**, **Questões** e o link fixo do estudante.
+- **Aluno:** a raiz `index.html` encaminha para `escolher-turma.html`. O aluno escolhe sua turma; o link permanente `turma.html?turma=<nome da turma>` consulta qual avaliação está em uso e encaminha para a identificação pelo nome completo. Não é necessário informar nem conhecer o slug do preset.
+- **Sala de espera:** `sala-espera.html?exame=<slug>&turma=<turma>` mostra apenas a turma da avaliação vinculada, sem a antiga configuração manual de vínculo; liberações, chat, pedidos de ajuda e monitoramento continuam.
+- **Biblioteca:** `avaliacoes.html` permite criar/duplicar/publicar provas; selecionar uma avaliação para a turma não altera a prova nem publica automaticamente uma avaliação desativada.
+- **Persistência:** `class_current_exam` tem um vínculo por turma e não move ou apaga tentativas. A troca não é permitida com provas em andamento ou alunos ainda ativos no pátio; autorizações antigas não são reutilizadas. Resultados e histórico permanecem vinculados à avaliação original.
+
+**Migrações:** `025_turma_avaliacao_atual.sql` (vínculos e RPCs), `026_diretorio_publico_turmas.sql` (seleção pública), `027_troca_turma_segura.sql` (guardas de troca e limpeza de autorizações), `028_desativar_vinculo_legado.sql` (retirada da antiga RPC de alteração direta). Implementadas no Supabase exclusivo do Modo Prova. Nenhuma tabela de notas/questões foi apagada.
+
+**Testes:** `tests/class-routing.test.cjs` cobre roteamento público, página da turma e interação simulada no painel; `tests/class-routing-db.sql` faz associação, ingresso, prevenção de duplicidade, troca segura, revogação de autorização e preservação em `BEGIN/ROLLBACK`. O workflow testa o PostgreSQL isolado. Ainda é necessária a homologação visual completa em navegadores reais antes do uso com a turma.
+
+**Endereços de referência:**
+- Entrada geral: https://wes-snk.github.io/aplicacao_modo_prova/
+- Professor: https://wes-snk.github.io/aplicacao_modo_prova/professor.html
+- Turma TESTE: https://wes-snk.github.io/aplicacao_modo_prova/turma.html?turma=TESTE
+- Turma regular: https://wes-snk.github.io/aplicacao_modo_prova/turma.html?turma=1%C2%BA%20INF%20-%20B
+
+---
+
 ## O que esta versão faz
 
 - acesso por código individual;
