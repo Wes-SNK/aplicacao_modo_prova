@@ -78,6 +78,7 @@ jobs:
           test -s migrations/026_diretorio_publico_turmas.sql
           test -s migrations/027_troca_turma_segura.sql
           test -s migrations/028_desativar_vinculo_legado.sql
+          test -s migrations/029_multiplas_turmas_alunos.sql
       - name: Apply migrations to isolated PostgreSQL and test real authorization rules
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/bootstrap-postgres.sql
@@ -105,3 +106,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migrations/027_troca_turma_segura.sql
           psql -v ON_ERROR_STOP=1 -f tests/class-routing-db.sql
           psql -v ON_ERROR_STOP=1 -f migrations/028_desativar_vinculo_legado.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/029_multiplas_turmas_alunos.sql
+          psql -v ON_ERROR_STOP=1 -f tests/multi-class-students-db.sql
