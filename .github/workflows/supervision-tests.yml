@@ -46,7 +46,7 @@ jobs:
           node-version: "22"
       - name: Validate JavaScript syntax
         run: |
-          for file in config.js common.js professor.js student.js presets.js preview-aluno.js supervision-utils.js lobby-curiosities.js client-performance.js lobby-chat-utils.js lobby-chat.js chat-professor.js teacher-help-summary.js lobby.js monitoramento.js alunos.js teacher-login.js teacher-pages.js; do
+          for file in config.js common.js professor.js student.js presets.js preview-aluno.js supervision-utils.js lobby-curiosities.js client-performance.js lobby-chat-utils.js lobby-chat.js chat-professor.js teacher-help-summary.js lobby.js monitoramento.js alunos.js teacher-login.js teacher-pages.js teacher-classes.js turma-entry.js class-chooser.js; do
             node --check "$file"
           done
       - name: Validate SVG map structure without external assets
@@ -74,6 +74,9 @@ jobs:
           test -s migrations/022_historico_notas_imutavel.sql
           test -s migrations/023_edicao_questoes_com_alerta.sql
           test -s migrations/024_adicao_questoes_com_tentativas.sql
+          test -s migrations/025_turma_avaliacao_atual.sql
+          test -s migrations/026_diretorio_publico_turmas.sql
+          test -s migrations/027_troca_turma_segura.sql
       - name: Apply migrations to isolated PostgreSQL and test real authorization rules
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/bootstrap-postgres.sql
@@ -96,3 +99,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/question-edit-after-attempt.sql
           psql -v ON_ERROR_STOP=1 -f migrations/024_adicao_questoes_com_tentativas.sql
           psql -v ON_ERROR_STOP=1 -f tests/question-bank-after-attempt.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/025_turma_avaliacao_atual.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/026_diretorio_publico_turmas.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/027_troca_turma_segura.sql
+          psql -v ON_ERROR_STOP=1 -f tests/class-routing-db.sql
