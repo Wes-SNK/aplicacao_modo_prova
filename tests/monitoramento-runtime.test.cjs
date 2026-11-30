@@ -10,7 +10,7 @@ const path=require("node:path");
 const script=fs.readFileSync(path.resolve(__dirname,"..","monitoramento.js"),"utf8");
 const rules=require("../supervision-utils.js");
 
-function environment({rpcFailure=false}={}){
+function environment({rpcFailure=false,group="TESTE"}={}){
   class FakeElement {
     constructor(tag="div"){
       this.tagName=tag.toUpperCase();
@@ -46,13 +46,14 @@ function environment({rpcFailure=false}={}){
     id==="supervisionClass"?"select":id==="supervisionRows"?"tbody":"div"
   )),el.get(id));
   const document={
-    body:{dataset:{teacherPage:"painel"}},
+    body:{dataset:{teacherPage:"sala"}},
     getElementById:find,
     createElement:tag=>new FakeElement(tag),
     querySelector:()=>null
   };
   const fakeWindow={
-    location:{href:"https://example.org/painel.html?exame=preset-abc",search:"?exame=preset-abc"},
+    location:{href:"https://example.org/sala-espera.html?exame=preset-abc&turma="+encodeURIComponent(group),
+      search:"?exame=preset-abc&turma="+encodeURIComponent(group)},
     SupervisionUtils:rules,
     listeners:{},
     addEventListener(n,fn){this.listeners[n]=fn;},
@@ -105,7 +106,7 @@ function environment({rpcFailure=false}={}){
       const o=new FakeElement("option");o.textContent=label;o.value=val;return o;
     },
     setInterval:fn=>{intervals.push(fn);return intervals.length;},
-    setTimeout,clearTimeout,URL,
+    setTimeout,clearTimeout,URL,URLSearchParams,
     console
   };
   vm.runInNewContext(script,context,{filename:"monitoramento.js"});
@@ -113,80 +114,62 @@ function environment({rpcFailure=false}={}){
   return {find,calls,settle,intervals,studentsByClass};
 }
 
-test("Regressão: painel abre e popula seletor e os três alunos da turma vinculada",async()=>{
-  const {find,settle,calls}=environment();
-  await settle();
-  const options=find("supervisionClass").children.map(o=>o.value);
-  assert.ok(options.includes("TESTE"),"A turma TESTE não foi incluída no seletor");
-  assert.ok(options.includes("1º INF - B"),"A turma regular não foi incluída");
-  assert.equal(find("supervisionClass").value,"TESTE");
-  assert.equal(find("supervisionTotal").textContent,"3");
-  assert.equal(find("supervisionRows").children.length,3);
-  assert.ok(calls.some(c=>c.name==="teacher_supervision_roster_by_class"));
-  assert.notEqual(find("supervisionStatusBadge").textContent,"Consultando…");
-  assert.notEqual(find("supervisionInstructions").textContent,"Carregando orientações para a avaliação selecionada…");
+test("Sala mostra os três estudantes da turma selecionada no contexto da URL",async()=>{
+ const {find,settle,calls}=environment({group:"TESTE"});
+ await settle();
+ assert.equal(find("supervisionClass").value,"TESTE");
+ assert.equal(find("supervisionTotal").textContent,"3");
+ assert.equal(find("supervisionRows").children.length,3);
+ assert.ok(calls.some(c=>c.name==="teacher_supervision_roster_by_class"));
+ assert.match(find("supervisionStudentLink").href,/turma\.html\?turma=TESTE/);
+ assert.match(find("supervisionBackToClass").href,/turmas\.html\?turma=TESTE/);
+ assert.equal(find("supervisionStatusBadge").textContent,"Supervisão ligada");
 });
 
-test("Regressão: mudar turma renderiza 29 alunos sem salvar configuração",async()=>{
-  const {find,settle,calls}=environment();
-  await settle();
-  find("supervisionClass").value="1º INF - B";
-  await find("supervisionClass").emit("change");
-  await settle();
-  assert.equal(find("supervisionTotal").textContent,"29");
-  assert.equal(find("supervisionRows").children.length,29);
-  assert.equal(find("supervisionClass").value,"1º INF - B");
-  assert.match(find("supervisionInstructions").textContent,/continua vinculada/);
-  assert.equal(calls.filter(c=>c.name==="teacher_supervision_configure_v3").length,0);
-  assert.ok(!calls.some(c=>c.name==="teacher_supervision_authorize"));
-  assert.equal(find("supervisionAuthorizeAll").disabled,true);
-  const actions=find("supervisionRows").children[0].children.at(-1);
-  assert.equal(actions.children.length,0,"Não deve autorizar aluno de turma não vinculada");
+test("Turma diferente do vínculo somente visualiza, sem autorizações indevidas",async()=>{
+ const {find,settle,calls}=environment({group:"1º INF - B"});
+ await settle();
+ assert.equal(find("supervisionTotal").textContent,"29");
+ assert.equal(find("supervisionRows").children.length,29);
+ assert.equal(find("supervisionClass").value,"1º INF - B");
+ assert.match(find("supervisionInstructions").textContent,/não corresponde/);
+ assert.equal(find("supervisionAuthorizeAll").disabled,true);
+ assert.equal(calls.some(c=>c.name==="teacher_supervision_configure_v3"),false);
+ const actions=find("supervisionRows").children[0].children.at(-1);
+ assert.equal(actions.children.length,0,"Outra turma não deve poder receber autorização");
 });
 
-test("Regressão: salvamento explícito vincula turma e mantém supervisão ativa",async()=>{
-  const {find,settle,calls}=environment();
-  await settle();
-  find("supervisionClass").value="1º INF - B";
-  await find("supervisionClass").emit("change");
-  await settle();
-  await find("supervisionSave").emit("click");
-  await settle();
-  const saves=calls.filter(c=>c.name==="teacher_supervision_configure_v3");
-  assert.equal(saves.length,1);
-  assert.equal(saves[0].args.p_class_group,"1º INF - B");
-  assert.equal(saves[0].args.p_enabled,true);
-  assert.equal(find("supervisionTotal").textContent,"29");
-  assert.equal(find("supervisionStatusBadge").textContent,"Supervisão ligada");
-  const actions=find("supervisionRows").children[0].children.at(-1);
-  assert.equal(actions.children[0].textContent,"Liberar prova");
+test("Sala tem apenas monitoramento e liberação; associação é gerenciada em Turmas",async()=>{
+ const {find,settle,calls}=environment({group:"TESTE"});
+ await settle();
+ assert.equal(find("supervisionSave").events.click,undefined);
+ assert.match(find("supervisionBackToClass").href,/turmas\.html/);
+ assert.equal(find("supervisionStatusBadge").textContent,"Supervisão ligada");
+ const actions=find("supervisionRows").children[0].children.at(-1);
+ assert.equal(actions.children[0].textContent,"Liberar prova");
+ assert.equal(calls.filter(x=>x.name==="teacher_supervision_configure_v3").length,0);
 });
 
-test("Regressão: falha na RPC não deixa seletor vazio nem libera avaliação",async()=>{
-  const {find,settle,calls}=environment({rpcFailure:true});
-  await settle();
-  const options=find("supervisionClass").children.map(o=>o.value);
-  assert.ok(options.includes("TESTE"));
-  assert.ok(options.includes("1º INF - B"));
-  assert.match(find("supervisionMessage").textContent,/Monitoramento temporariamente indisponível/);
-  assert.equal(find("supervisionAuthorizeAll").disabled,true);
-  assert.equal(calls.some(c=>c.name==="teacher_students_list"),true);
-  find("supervisionClass").value="1º INF - B";
-  await find("supervisionClass").emit("change");
-  await settle();
-  assert.equal(find("supervisionTotal").textContent,"29");
-  const actions=find("supervisionRows").children[0].children.at(-1);
-  assert.equal(actions.children.length,0);
+test("Falha de monitoramento mantém turma selecionada, sem liberar alunos",async()=>{
+ const {find,settle,calls}=environment({rpcFailure:true,group:"1º INF - B"});
+ await settle();
+ assert.equal(find("supervisionTotal").textContent,"29");
+ assert.equal(find("supervisionRows").children.length,29);
+ assert.match(find("supervisionMessage").textContent,/Monitoramento temporariamente indisponível/);
+ assert.equal(find("supervisionAuthorizeAll").disabled,true);
+ assert.ok(calls.some(c=>c.name==="teacher_students_list"));
+ const actions=find("supervisionRows").children[0].children.at(-1);
+ assert.equal(actions.children.length,0);
 });
 
 test("Regressão: páginas do professor versionam o carregador e seus scripts",()=>{
  const repo=path.resolve(__dirname,"..");
  const read=p=>fs.readFileSync(path.join(repo,p),"utf8");
- for(const page of ["painel","questoes","avaliacoes","alunos"]){
+ for(const page of ["turmas","painel","sala-espera","questoes","avaliacoes","alunos"]){
   const html=read(page+".html");
-  assert.match(html,/teacher-pages\.js\?rev=20261126-panel-regression-1/);
+  assert.match(html,/teacher-pages\.js\?rev=20261130-turmas-1/);
  }
  const loader=read("teacher-pages.js");
- assert.match(loader,/appRevision="20261126-panel-regression-1"/);
+ assert.match(loader,/appRevision="20261130-turmas-1"/);
  assert.match(loader,/script\.src=src\+"\?rev="/);
 });
