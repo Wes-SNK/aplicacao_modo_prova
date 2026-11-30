@@ -2,6 +2,20 @@
 
 Aplicação 100% web para avaliações em laboratório. Não exige instalação no computador do aluno.
 
+## Alunos: seleção de turma e vínculo excepcional (30/11/2026)
+
+A página **Alunos** agora oferece seleção do estudante cadastrado (`studentEditSelect`) e escolha da **turma principal** em um menu (`studentAdminClass`) preenchido pela RPC `teacher_class_options`. O campo de turma não aceita mais digitação livre.
+
+A opção **Permitir vínculo excepcional com outras turmas** abre caixas de seleção de turmas adicionais e exige confirmação explícita ao incluir ou remover vínculos. Destina-se principalmente aos alunos de teste; não é um vínculo automático nem duplica o cadastro. O mesmo `students.id` pode participar de provas de turmas distintas, com tentativas independentes por avaliação.
+
+A migração `029_multiplas_turmas_alunos.sql` adiciona `student_class_memberships` com RLS habilitada, sem acesso direto para `anon` ou `authenticated`. A RPC `teacher_student_save_with_classes` valida o nome, as turmas existentes, a confirmação da exceção e situações com tentativas/presença ativas. A turma principal continua em `students.class_group`. Os alunos são reconhecidos também por seus vínculos adicionais em `student_lobby_join`, `student_lobby_enter`, liberação individual/coletiva, monitoramento e chat; a contagem de turmas considera os vínculos adicionais.
+
+**Notas:** a finalização continua vinculada ao mesmo estudante e à avaliação correta. O histórico grava a turma da avaliação, e não necessariamente a turma principal do estudante. Nenhum cadastro ou nota anterior é migrado, duplicado ou apagado.
+
+**Testes:** `tests/student-multi-class.test.cjs` valida os menus e a confirmação do professor. `tests/multi-class-students-db.sql` testa duas turmas, entrada e autorização, prevenção de vínculo sem confirmação, bloqueio de remoção durante tentativa, histórico de notas e remoção posterior, revertendo integralmente os dados fictícios por `ROLLBACK`. Ambos estão na suíte de CI.
+
+---
+
 ## Correção do acesso à sala e restauração do painel (30/11/2026)
 
 A navegação anterior encaminhava **Sala de espera** e **Painel de controle** de volta para `turmas.html` quando a URL não trazia um preset. Os links agora são atualizados no instante em que o professor seleciona a turma, e as páginas operacionais resolvem a avaliação em uso pelo Supabase quando são abertas sem parâmetros. URLs com turma e avaliação discordantes são corrigidas antes de carregar o monitoramento.
