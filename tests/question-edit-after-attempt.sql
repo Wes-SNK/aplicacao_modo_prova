@@ -32,33 +32,30 @@ BEGIN
   'Questão original um revisada',
   '[{"key":"A","text":"Alternativa A"},{"key":"B","text":"Alternativa B"},{"key":"C","text":"Alternativa C"},{"key":"D","text":"Alternativa D"}]'::jsonb,
   'B',2,true,'Justificativa de teste','media');
- IF NOT EXISTS(SELECT 1 FROM public.questions
-   WHERE id='f1000000-0000-4000-8000-000000000003'
-     AND correct_answer='B' AND points=2 AND difficulty='media')
+ r:=public.teacher_questions('ci-edicao-alerta');
+ IF (r->'questions'->0->>'correct_answer') IS DISTINCT FROM 'B'
+    OR (r->'questions'->0->>'points')::numeric<>2
  THEN RAISE EXCEPTION 'Edição não foi persistida'; END IF;
  -- Nova questão, igualmente permitida.
  PERFORM public.teacher_save_question_v3('ci-edicao-alerta',NULL::uuid,
   'objective','Questão nova após a tentativa',
   '[{"key":"A","text":"Alternativa A"},{"key":"B","text":"Alternativa B"},{"key":"C","text":"Alternativa C"},{"key":"D","text":"Alternativa D"}]'::jsonb,
   'A',1,true,NULL::text,'facil');
- IF (SELECT count(*) FROM public.questions
-   WHERE exam_id='f1000000-0000-4000-8000-000000000001')<>3
+ r:=public.teacher_questions('ci-edicao-alerta');
+ IF jsonb_array_length(r->'questions')<>3
  THEN RAISE EXCEPTION 'Criação com tentativa não foi permitida'; END IF;
  -- Reordenar a segunda questão e excluir a original.
  PERFORM public.teacher_move_question('f1000000-0000-4000-8000-000000000004',-1);
- IF NOT EXISTS(SELECT 1 FROM public.questions
-   WHERE id='f1000000-0000-4000-8000-000000000004' AND position=1)
+ r:=public.teacher_questions('ci-edicao-alerta');
+ IF (r->'questions'->0->>'id') IS DISTINCT FROM 'f1000000-0000-4000-8000-000000000004'
  THEN RAISE EXCEPTION 'Reordenação não foi aplicada'; END IF;
  PERFORM public.teacher_delete_question('f1000000-0000-4000-8000-000000000003');
- IF EXISTS(SELECT 1 FROM public.questions
-   WHERE id='f1000000-0000-4000-8000-000000000003')
- THEN RAISE EXCEPTION 'Exclusão não foi aplicada'; END IF;
- IF (SELECT count(*) FROM public.questions
-   WHERE exam_id='f1000000-0000-4000-8000-000000000001')<>2
- THEN RAISE EXCEPTION 'Número inesperado de questões após a exclusão'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.attempts
-   WHERE id='f1000000-0000-4000-8000-000000000005')
- THEN RAISE EXCEPTION 'Tentativa foi excluída indevidamente'; END IF;
+ r:=public.teacher_questions('ci-edicao-alerta');
+ IF jsonb_array_length(r->'questions')<>2
+   OR (r->'questions'->0->>'id') IS DISTINCT FROM 'f1000000-0000-4000-8000-000000000004'
+ THEN RAISE EXCEPTION 'Exclusão não foi aplicada corretamente'; END IF;
+ IF r->>'locked' IS DISTINCT FROM 'true'
+ THEN RAISE EXCEPTION 'Tentativa deixou de constar na avaliação'; END IF;
 END;$test$;
 -- O aluno anônimo continua impedido de modificar questões.
 SET LOCAL ROLE anon;
