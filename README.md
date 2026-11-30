@@ -302,7 +302,7 @@ Migração: `migration_007_banco_questoes_tempo.sql` (já aplicada ao projeto de
 - Os itens permanecem na biblioteca mesmo que sejam removidos das avaliações. O gatilho de auditoria registra também o conteúdo **antes e depois** de edições, como versões independentes, sem sobrescrever os registros anteriores.
 - Os bancos de aplicação e o banco reutilizável têm finalidades distintas: a **prova/simulado** contém suas próprias cópias e tentativas; a **biblioteca** guarda as versões para usos futuros.
 - Questões com quatro alternativas (A–D) ou cinco (A–E) são preservadas e podem ser reutilizadas nas avaliações atuais.
-- Se já houver uma tentativa registrada, a composição daquela avaliação permanece bloqueada, mas ainda é possível cadastrar novas questões diretamente no banco.
+- Se já houver tentativas registradas, a composição da avaliação permanece editável, mas o professor recebe um alerta sobre o impacto potencial em provas em andamento. As notas já finalizadas continuam preservadas no histórico.
 - O banco contém enunciados, alternativas, gabaritos e justificativas **somente no Supabase**. Não publicar dados de questões no GitHub; as funções de consulta/reutilização exigem uma sessão autenticada e não disponibilizam SELECT direto nas tabelas.
 
 ### Tempo de aplicação
@@ -469,7 +469,7 @@ O professor pode criar e reutilizar avaliações sem depender de criação manua
 2. **Começar vazio:** adicionar questões manualmente na seção **Banco de questões** do painel, com busca por palavras, disciplina e dificuldade.
 3. **Composição automática:** quando o preset está vazio, o professor pode preencher uma matriz de quatro disciplinas por três dificuldades, indicando quantidades de fáceis, médias e difíceis. O padrão inicial é 20 questões (8 fáceis, 9 médias e 3 difíceis); a matriz pode ser livremente modificada de 1 a 80 questões. A montagem seleciona apenas questões válidas e classificadas do banco; se faltarem itens em alguma categoria, a transação é desfeita sem inclusão parcial.
 4. **Duplicar:** qualquer avaliação à qual o professor tem acesso pode servir de modelo (questões e configurações). A cópia recebe identificador e link próprios e fica inativa. Nenhuma tentativa é copiada.
-5. **Editar:** abrir a avaliação criada e usar as mesmas opções do painel de professor para configurações, questões, gabaritos e filtros. Regras de bloqueio após o registro de tentativas continuam válidas.
+5. **Editar:** abrir a avaliação criada e usar as mesmas opções do painel de professor para configurações, questões, gabaritos e filtros. Com tentativas registradas, as alterações de questões permanecem disponíveis mediante alerta de risco; notas já finalizadas não são recalculadas.
 6. **Publicar/retirar do ar:** botões específicos da lista, com confirmação, alteram apenas `is_active`. A publicação exige ao menos uma questão objetiva válida e ativa, respeitando questões voluntariamente desativadas. O simulado original de 01/12 mantém seu botão de publicação rápida independente.
 7. **Compartilhar/testar:** a listagem traz **Link do aluno**, **Copiar link** e **Prévia do aluno**. A prévia usa a sessão autenticada do professor e não gera tentativas no banco.
 8. **Arquivar/restaurar:** não apaga questões nem resultados; para arquivar, o preset deve estar fora do ar e não pode ter tentativas pendentes. A restauração o retorna à lista utilizável.
@@ -602,3 +602,13 @@ Migração `migrations/022_historico_notas_imutavel.sql`, aplicada ao Supabase e
 ## Sala de espera em página própria (27/11/2026)
 
 A navegação do professor inclui `sala-espera.html`, acessível somente após validação da sessão. Esta página concentra o monitoramento da turma (`monitoramento.js`), vínculo da avaliação, autorização de entrada, notificações de ajuda e chat supervisionado (`chat-professor.js`). A separação é de interface e carregamento: as RPCs, o banco, as regras de autorização e a experiência do aluno não foram modificados. O Painel de controle mantém tentativas, ocorrências e histórico permanente de notas; um alerta resumido em amarelo (`teacher-help-summary.js`) consulta apenas os pedidos pendentes da turma vinculada e encaminha à página da sala. Todos os links preservam a avaliação selecionada pela URL. Regressão em `tests/sala-espera-navigation.test.cjs`.
+
+## Edição de questões com tentativas existentes (30/11/2026)
+
+As migrações `023_edicao_questoes_com_alerta.sql` e `024_adicao_questoes_com_tentativas.sql` retiraram a restrição baseada na existência de tentativas das seguintes funções de professor: `teacher_save_question_v3`, `teacher_delete_question`, `teacher_move_question`, `teacher_bank_add_to_exam` e `teacher_preset_autofill`. Autenticação, validação de alternativas, prevenção de questões duplicadas e exigência de preset vazio/desativado para montagem automática permanecem.
+
+Na área **Questões**, o campo `locked` retornado por `teacher_questions` é interpretado como **existência de tentativas**, para mostrar um alerta acessível; não desabilita mais criação, edição, reordenação, exclusão ou inclusão do banco. A montagem automática de um preset vazio com tentativas também mostra aviso, sem ser bloqueada apenas por esse motivo. As avaliações mantêm regras de publicação e autorização já homologadas.
+
+**Risco informado ao professor:** alterações em alternativas, gabaritos, pontuação, ativação ou ordem durante a aplicação podem afetar o conteúdo visto e a correção de alunos que ainda estão realizando a prova. Notas já finalizadas continuam protegidas pelo histórico imutável da migração 022 e não são recalculadas automaticamente. Se desejar manter a mesma versão da avaliação para todos, prefira duplicar o preset antes da alteração.
+
+**Verificações:** `tests/question-edit-warning.test.cjs` testa aviso, habilitação de controles e contratos SQL; `tests/question-edit-after-attempt.sql` e `tests/question-bank-after-attempt.sql` exercitam as operações em transações revertidas com `ROLLBACK`. Estes testes são incluídos no workflow `.github/workflows/supervision-tests.yml` para o PostgreSQL isolado. Não confundir esse aviso com os bloqueios de finalização e persistência de notas, que continuam ativos.
