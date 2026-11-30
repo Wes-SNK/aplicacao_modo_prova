@@ -92,7 +92,8 @@
     $("teacherPageDescription").textContent=entry.description;
 
     document.querySelectorAll("[data-page-area]").forEach(el=>{
-      el.classList.toggle("teacher-area-disabled",el.dataset.pageArea!==page);
+      const visible=el.dataset.pageArea===page || (page==="painel"&&el.id==="supervisionPanel");
+      el.classList.toggle("teacher-area-disabled",!visible);
     });
     const pageParams=new URLSearchParams(window.location.search);
     const classGroup=pageParams.get("turma");
