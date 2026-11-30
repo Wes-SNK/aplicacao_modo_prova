@@ -12,7 +12,7 @@
     if(/^preset-[0-9a-f]{32}$/.test(slug))return "?exame="+encodeURIComponent(slug);
     if(slug==="simulado-4bim-1b-2026")return "?avaliacao=simulado";
     if(slug==="prova-4bim-1b-2026")return "?avaliacao=prova";
-    if(slug==="4bim-1b-2026")return "";
+    if(slug==="4bim-1b-2026")return "?avaliacao=anterior";
     throw new Error("A avaliação configurada não possui um endereço válido.");
   }
   let busy=false;
