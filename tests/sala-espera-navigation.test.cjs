@@ -126,13 +126,13 @@ test("resumo do painel mostra pedido pendente e desaparece após atendimento",as
    setInterval:fn=>{interval=fn}
  });
  // Drain the microtasks produced by authentication and RPC promises.
- for(let i=0;i<5;i++)await Promise.resolve();
+ await new Promise(setImmediate);
  assert.ok(!css.has("hidden"));
  assert.match(message.textContent,/Aluno Teste/);
  assert.equal(link.href,"sala-espera.html?avaliacao=simulado");
  current=[];
  interval();
- for(let i=0;i<5;i++)await Promise.resolve();
+ await new Promise(setImmediate);
  assert.ok(css.has("hidden"));
  assert.ok(requests>=2);
  listeners["modo-prova:teacher-logout"]();
