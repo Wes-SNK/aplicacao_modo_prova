@@ -99,9 +99,8 @@ SET LOCAL ROLE anon;
 DO $test$
 DECLARE r jsonb; v_token uuid;
 BEGIN
- SELECT lobby_token INTO v_token FROM public.exam_lobby
- WHERE exam_id='f4000000-0000-4000-8000-000000000004'
-   AND student_id='f4000000-0000-4000-8000-000000000001';
+ r:=public.student_lobby_join('ci-multi-b','ALUNO CI MULTITURMA');
+ v_token:=(r->>'lobby_token')::uuid;
  r:=public.student_lobby_enter(v_token,'CI');
  IF r->>'supervised' IS DISTINCT FROM 'true' OR r->>'session_token' IS NULL
  THEN RAISE EXCEPTION 'Aluno não conseguiu iniciar prova pela segunda turma';END IF;
