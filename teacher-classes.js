@@ -74,6 +74,7 @@
    $("classSetExam").disabled=true;
    $("classSelectionWarning").classList.add("hidden");
    setLinks(rec);
+   window.ModeProvaUpdateClassNavigation?.(rec);
  }
  function renderClasses(){
    const container=$("classList");
