@@ -4,7 +4,7 @@
   const mp=window.ModeProva;
   const $=id=>document.getElementById(id);
   mp.setConnectionBadge($("teacherConnectionBadge"));
-  const allowed=/^(?:painel|sala-espera|questoes|avaliacoes|alunos)\.html$/;
+  const allowed=/^(?:turmas|painel|sala-espera|questoes|avaliacoes|alunos)\.html$/;
   const requested=new URLSearchParams(window.location.search).get("next");
   function destination(){
     if(requested){
@@ -21,7 +21,7 @@
     if(params.has("exame"))return "painel.html?exame="+encodeURIComponent(params.get("exame"));
     if(["simulado","prova"].includes(params.get("avaliacao")))
       return "painel.html?avaliacao="+params.get("avaliacao");
-    return "painel.html";
+    return "turmas.html";
   }
   try{
     const previous=await mp.validTeacherSession();
