@@ -76,8 +76,8 @@
             <button id="classSetExam" type="button" class="primary" disabled>Definir avaliação em uso</button>
           </div>
           <div class="class-quick-links" aria-label="Ações da turma">
-            <a id="classMonitorLink" class="preset-action-link hidden" href="#">Sala de espera e autorizações</a>
-            <a id="classResultsLink" class="preset-action-link hidden" href="#">Resultados e notas</a>
+            <a id="classMonitorLink" class="preset-action-link hidden" href="#">Sala de espera e chat</a>
+            <a id="classResultsLink" class="preset-action-link hidden" href="#">Painel de controle — liberar, continuar, reiniciar e consultar notas</a>
             <a id="classQuestionsLink" class="preset-action-link hidden" href="#">Questões da avaliação</a>
           </div>
           <div class="class-student-link">
@@ -480,6 +480,11 @@
             <tbody></tbody>
           </table>
         </div>
+        <p id="attemptsEmptyNotice" class="message info hidden" role="status">
+          Nenhum aluno iniciou esta avaliação. Utilize o controle da turma acima para acompanhar os presentes e liberar a prova.
+          As ações <strong>Continuar de onde parou</strong> e <strong>Nova tentativa (do zero)</strong>
+          aparecerão nesta tabela quando houver uma tentativa registrada.
+        </p>
         <p id="dashboardMessage" class="muted"></p>
         <section class="grade-history-panel" aria-label="Histórico permanente de notas">
           <div class="section-head">
