@@ -123,13 +123,17 @@ SET LOCAL ROLE postgres;
 UPDATE public.attempts SET status='in_progress',started_at=now()
 WHERE exam_id='f4000000-0000-4000-8000-000000000004'
  AND student_id='f4000000-0000-4000-8000-000000000001';
+-- A fixture captura o token enquanto opera como administrador do teste.
+-- Não conceder SELECT em attempts para o aluno anônimo.
+SELECT set_config('ci.test_session_token',session_token::text,true)
+FROM public.attempts
+WHERE exam_id='f4000000-0000-4000-8000-000000000004'
+ AND student_id='f4000000-0000-4000-8000-000000000001';
 SET LOCAL ROLE anon;
 DO $test$
 DECLARE r jsonb;tok uuid;
 BEGIN
- SELECT session_token INTO tok FROM public.attempts
- WHERE exam_id='f4000000-0000-4000-8000-000000000004'
- AND student_id='f4000000-0000-4000-8000-000000000001';
+ tok:=current_setting('ci.test_session_token')::uuid;
  PERFORM public.save_answer(tok,'f4000000-0000-4000-8000-000000000005','{"value":"A"}'::jsonb);
  r:=public.submit_attempt(tok,'submitted');
  IF (r->>'score')::numeric<>2 THEN
