@@ -7,8 +7,10 @@
   const mode=window.ModeProva;
   const page=document.body.dataset.teacherPage;
   const definitions={
-    painel:{title:"Painel de controle",
-      description:"Acompanhamento de provas, ocorrências, finalizações e histórico de notas."},
+    turmas:{title:"Minhas turmas",
+      description:"Selecione a turma, defina a avaliação em uso e abra o acompanhamento."},
+    painel:{title:"Resultados",
+      description:"Tentativas, ocorrências, finalizações e histórico de notas da avaliação selecionada."},
     sala:{title:"Sala de espera",
       description:"Turma vinculada, presença, autorizações, pedidos de ajuda e comunicação."},
     questoes:{title:"Questões",
@@ -26,7 +28,7 @@
   const goToLogin=()=>window.location.replace(loginURL);
   // Versionamento único impede combinar o shell atualizado com módulos antigos
   // eventualmente retidos pelo cache do navegador.
-  const appRevision="20261130-alerta-questoes-1";
+  const appRevision="20261130-turmas-1";
   const loadScript=src=>new Promise((resolve,reject)=>{
     const script=document.createElement("script");
     script.src=src+"?rev="+encodeURIComponent(appRevision);script.async=false;
@@ -54,11 +56,25 @@
     document.querySelectorAll("[data-page-area]").forEach(el=>{
       el.classList.toggle("teacher-area-disabled",el.dataset.pageArea!==page);
     });
+    const pageParams=new URLSearchParams(window.location.search);
+    const classGroup=pageParams.get("turma");
+    const hasExam=pageParams.has("exame") || pageParams.has("avaliacao");
     document.querySelectorAll("[data-page-link]").forEach(a=>{
       const chosen=a.dataset.pageLink===page;
       a.setAttribute("aria-current",chosen?"page":"false");
-      a.href=a.getAttribute("href").split("?")[0]+window.location.search;
+      const base=a.getAttribute("href").split("?")[0];
+      if(a.dataset.pageLink==="turmas")
+        a.href="turmas.html"+(classGroup?"?turma="+encodeURIComponent(classGroup):"");
+      else if(["sala","painel","questoes"].includes(a.dataset.pageLink) && !hasExam)
+        a.href="turmas.html"+(classGroup?"?turma="+encodeURIComponent(classGroup):"");
+      else if(["avaliacoes","alunos"].includes(a.dataset.pageLink) && !hasExam)
+        a.href=base;
+      else a.href=base+window.location.search;
     });
+    if(page==="turmas"){
+      document.querySelector(".teacher-assessment-picker")?.classList.add("hidden");
+      $("teacherExamLabel").classList.add("hidden");
+    }
 
     const select=$("teacherAssessmentSelect");
     const presets={
@@ -80,7 +96,8 @@
         ? "?exame="+encodeURIComponent(selected)
         : selected==="simulado-4bim-1b-2026" ? "?avaliacao=simulado"
           :selected==="prova-4bim-1b-2026" ? "?avaliacao=prova" : "";
-      window.location.href=path+target;
+      const group=new URLSearchParams(window.location.search).get("turma");
+      window.location.href=path+target+(group?(target?"&":"?")+"turma="+encodeURIComponent(group):"");
     });
 
     // Carrega módulos em sequência; professor.js registra login e inicia o
@@ -96,6 +113,7 @@
     }
     // O painel mantém somente um alerta leve de ajuda, sem duplicar controles.
     if(page==="painel")await loadScript("teacher-help-summary.js");
+    if(page==="turmas")await loadScript("teacher-classes.js");
     // Diagnóstico: falhas assíncronas devem aparecer no próprio painel.
     // Carregamento completo do shell não é garantia de RPC bem-sucedida.
     // Permite que os presets personalizados também sejam selecionados no
