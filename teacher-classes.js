@@ -72,6 +72,7 @@
        (rec.help_count?" "+rec.help_count+" pedido(s) de ajuda pendente(s).":"")
      :"Selecione e salve uma avaliação para habilitar a sala de espera.";
    $("classSetExam").disabled=true;
+   $("classSelectionWarning").classList.add("hidden");
    setLinks(rec);
  }
  function renderClasses(){
