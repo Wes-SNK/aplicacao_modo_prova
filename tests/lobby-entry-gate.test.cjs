@@ -12,7 +12,8 @@ test('aluno não pode contornar a sala de espera quando não supervisionado', ()
   assert.doesNotMatch(login, /rpc\("start_attempt_by_name"/,
     'o login não pode iniciar diretamente a avaliação');
   assert.match(login, /throw new Error\("A sala de espera não está disponível/);
-  assert.match(login, /showScreen\("screenLobby"\)/);
+  assert.match(login, /showScreen\(state\.sessionToken\?"screenRules":"screenLobby"\)/);
+  assert.match(login, /state\.sessionToken\?"screenRules":"screenLobby"/);
 });
 
 test('prova exige autorização no servidor, sem expor questões no pátio', () => {
