@@ -9,7 +9,7 @@
  }
  function display(score,maxScore){
    const value=toTen(score,maxScore);
-   return value==null?"—":value.toFixed(2)+" / 10,00";
+   return value==null?"—":value.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+" / 10,00";
  }
  const api=Object.freeze({toTen,display});
  root.ModoProvaGrades=api;
