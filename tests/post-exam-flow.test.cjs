@@ -1,0 +1,75 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const grades=require("../grade-scale-utils.js");
+const read=p=>fs.readFileSync(p,"utf8");
+
+test("notas antigas e futuras exibem escala 0..10 sem alterar valores brutos",()=>{
+ assert.equal(grades.toTen(18,20),9);
+ assert.equal(grades.toTen(5,20),2.5);
+ assert.equal(grades.toTen(20,20),10);
+ assert.equal(grades.toTen(0,40),0);
+ assert.equal(grades.toTen(23,40),5.75);
+ assert.equal(grades.toTen(null,40),null);
+ assert.equal(grades.display(18,20),"9.00 / 10,00");
+ const grade=read("migrations/031_notas_escala_dez.sql");
+ assert.match(grade,/Nota finalizada não pode ser recalculada/);
+ assert.match(grade,/round\(v_score\/v_max\*10,2\)/);
+ assert.match(grade,/v_max:=10/);
+ const professor=read("professor.js");
+ const student=read("student.js");
+ assert.match(professor,/ModoProvaGrades\.display\(r\.score,r\.max_score\)/);
+ assert.match(professor,/ModoProvaGrades\.display\(item\.score,item\.max_score\)/);
+ assert.match(student,/ModoProvaGrades\.display\(data\.score,data\.max_score\)/);
+ assert.match(read("teacher-pages.js"),/grade-scale-utils\.js/);
+});
+test("liberação abre regras automaticamente, sem iniciar a prova",()=>{
+ const lobby=read("lobby.js");
+ const student=read("student.js");
+ assert.match(lobby,/if\(newlyReleased\)await enter\(\)/);
+ assert.match(lobby,/await mp\.rpc\("student_lobby_enter"/);
+ assert.match(lobby,/acceptEntry\(payload\)/);
+ assert.match(student,/renderRules\(\);\s*showScreen\("screenRules"\)/);
+ assert.match(student,/btnStart"\)\.addEventListener\("click", beginExam\)/);
+ assert.match(student,/p_session_token: state\.sessionToken/);
+ assert.match(read("index.html"),/tela de regras será aberta automaticamente/);
+});
+test("avatar e conversa exibem primeiro nome, sem revelar cadastro inteiro",()=>{
+ const lobby=read("lobby.js"),sql=read("migrations/030_retorno_sala_nomes.sql");
+ assert.match(lobby,/p\.first_name/);
+ assert.match(lobby,/node\.label\.textContent=p\.self\?"Você":firstName/);
+ assert.match(sql,/split_part\(btrim\(s\.name\),' ',1\)/);
+ assert.match(sql,/'first_name'/);
+ assert.match(sql,/'handle',split_part/);
+ assert.match(sql,/JOIN public\.students s ON s\.id=l\.student_id/);
+ assert.match(sql,/NOT IN \('submitted','auto_submitted'\)/);
+});
+test("retorno ao pátio exige confirmação de finalização e não reabre a prova",()=>{
+ const lobby=read("lobby.js"),student=read("student.js");
+ const sql=read("migrations/030_retorno_sala_nomes.sql");
+ assert.match(sql,/CREATE FUNCTION public\.student_lobby_return/);
+ assert.match(sql,/a\.status IN \('submitted','auto_submitted'\)/);
+ assert.match(sql,/authorized=false/);
+ assert.match(sql,/REVOKE ALL ON FUNCTION public\.student_lobby_return/);
+ assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.student_lobby_return\(uuid\) TO anon,authenticated/);
+ assert.match(lobby,/async function returnCompleted/);
+ assert.match(lobby,/student_lobby_return/);
+ assert.match(lobby,/postCompleted=postCompleted\|\|!!result\.finished/);
+ assert.match(lobby,/!postCompleted && !!result\.authorized/);
+ assert.match(student,/btnReturnLobby"\)\.addEventListener/);
+ assert.match(student,/await window\.ModeProva\.lobbyBridge\?\.returnCompleted\(\)/);
+ assert.match(read("index.html"),/Concluir revisão e voltar à sala de espera/);
+});
+test("prova de quinta mantém 40 questões e distribuição 28:10:2",()=>{
+ const sql=read("migrations/032_prova_bimestral_28_10_2.sql");
+ assert.match(sql,/prova-4bim-1b-2026/);
+ assert.match(sql,/cnt<>40/);
+ assert.match(sql,/EXISTS\(SELECT 1 FROM public\.attempts/);
+ assert.match(sql,/points=0\.25/);
+ assert.match(sql,/difficulty='facil'\)<>28/);
+ assert.match(sql,/difficulty='media'\)<>10/);
+ assert.match(sql,/difficulty='dificil'\)<>2/);
+ assert.match(read(".github/workflows/supervision-tests.yml"),/post-exam-lobby-db\.sql/);
+ assert.match(read(".github/workflows/supervision-tests.yml"),/grade-scale-ten-db\.sql/);
+ assert.match(read(".github/workflows/supervision-tests.yml"),/bimestral-difficulty-db\.sql/);
+});
