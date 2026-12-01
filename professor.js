@@ -177,7 +177,7 @@
       const tdScore = document.createElement("td");
       tdScore.textContent = r.score === null || r.score === undefined
         ? "—"
-        : `${Number(r.score).toFixed(1)} / ${Number(r.max_score).toFixed(1)}`;
+        : window.ModoProvaGrades.display(r.score,r.max_score);
 
       const tdOcc = document.createElement("td");
       tdOcc.textContent = String(r.occurrences || 0);
@@ -228,7 +228,7 @@
         item.student_name,
         item.class_group||"—",
         formatDateTime(item.submitted_at),
-        Number(item.score).toFixed(1)+" / "+Number(item.max_score).toFixed(1),
+        window.ModoProvaGrades.display(item.score,item.max_score),
         item.submission_reason||"Finalização"
       ]){
         const td=document.createElement("td");
@@ -905,7 +905,7 @@
     for (const r of dashboardData.attempts || []) {
       lines.push([
         r.student_name, r.class_group, statusLabel(r.status),
-        r.started_at || "", r.submitted_at || "", r.score ?? "", r.max_score ?? "", r.occurrences || 0
+        r.started_at || "", r.submitted_at || "", window.ModoProvaGrades.toTen(r.score,r.max_score) ?? "", r.score==null?"":10, r.occurrences || 0
       ].map(csvEscape).join(","));
     }
     downloadText(`resultado-${cfg.examSlug}.csv`, "\ufeff" + lines.join("\n"), "text/csv;charset=utf-8");
@@ -917,7 +917,7 @@
     const lines=[header.map(csvEscape).join(",")];
     for(const h of dashboardData.grade_history||[]){
       lines.push([h.student_name,h.class_group,h.attempt_id,h.status,
-        h.submitted_at,h.score,h.max_score,h.submission_reason||""]
+        h.submitted_at,window.ModoProvaGrades.toTen(h.score,h.max_score) ?? "",h.score==null?"":10,h.submission_reason||""]
         .map(csvEscape).join(","));
     }
     downloadText("historico-notas-"+cfg.examSlug+".csv",
