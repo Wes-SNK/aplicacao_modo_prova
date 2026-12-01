@@ -191,18 +191,12 @@ test("Fluxo integrado simulado: aguardar -> autorização -> entrada, sem anteci
  authorized=true;
  await intervals.at(-1)();
  await new Promise(setImmediate);
- assert.equal(find("lobbyReleaseNotice").classList.contains("hidden"),false,
-  "O aluno deve receber aviso visual quando autorizado");
- await find("lobbyDismissRelease").emit("click");
- assert.equal(find("lobbyReleaseNotice").classList.contains("hidden"),true);
- await intervals.at(-1)();
- assert.equal(find("lobbyReleaseNotice").classList.contains("hidden"),true,
-  "O aviso dispensado não deve reaparecer a cada consulta");
- assert.equal(find("lobbyEnterExam").disabled,false);
- await find("lobbyEnterExam").emit("click");
- assert.equal(received.session_token,"fake-attempt-token");
- assert.equal(store.size,0);
+ // A liberação agora abre a tela de regras automaticamente.
+ assert.equal(received?.session_token,"fake-attempt-token");
  assert.equal(calls.filter(s=>s==="student_lobby_enter").length,1);
+ assert.equal(find("lobbyEnterExam").classList.contains("hidden"),true);
+ assert.equal(store.has("modoProva:lobby:simulado-4bim-1b-2026:postExam"),true);
+
 });
 
 test("Login exclusivo: nenhuma opção de presets ou turma aparece antes de autenticar",()=>{
