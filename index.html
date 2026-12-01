@@ -95,7 +95,7 @@
         <div class="lobby-release-symbol" aria-hidden="true">✓</div>
         <div>
           <strong>Sua prova foi liberada!</strong>
-          <p>O professor autorizou seu início. Clique em Entrar na avaliação quando estiver pronto.</p>
+          <p>O professor autorizou seu início. A tela de regras será aberta automaticamente.</p>
         </div>
         <button id="lobbyDismissRelease" type="button" class="secondary small" aria-label="Fechar aviso de prova liberada">Fechar</button>
       </div>
@@ -155,7 +155,7 @@
         </div>
       </div>
       <div id="lobbyApprovalMessage" class="message info">Você entrou no pátio virtual. Aguarde o professor liberar sua prova.</div>
-      <button id="lobbyEnterExam" type="button" class="primary" disabled>Entrar na avaliação</button>
+      <button id="lobbyEnterExam" type="button" class="primary hidden" disabled>Continuar para as regras</button>
     </section>
 
     <section id="screenRules" class="card hidden">
@@ -226,6 +226,8 @@
       <p id="finishedMessage" class="lead"></p>
       <div id="simulationResult" class="simulation-result hidden"></div>
       <p id="finishedInstruction">Você já pode chamar o professor.</p>
+      <button id="btnReturnLobby" type="button" class="primary hidden">Concluir revisão e voltar à sala de espera</button>
+      <p id="postExamMessage" class="field-help" role="status" aria-live="polite"></p>
     </section>
   </main>
 
