@@ -1,13 +1,14 @@
 /*
  * Sala de espera supervisionada (opt-in por avaliação).
  * Todos os estados críticos são validados pelo PostgreSQL.
- * Os avatares são pseudônimos: a turma não recebe os nomes dos colegas.
+ * Cada avatar exibe apenas o primeiro nome, com identificação limitada à própria turma.
  */
 (() => {
   "use strict";
   const mp = window.ModeProva;
   const $ = id => document.getElementById(id);
   const cacheKey = "modoProva:lobby:" + mp.cfg.examSlug + (mp.teacherPreview ? ":preview" : "");
+  const completedCacheKey = cacheKey + ":postExam";
   let token = null, approved = false, roomTimer = null, busy = false;
   let pos = {x:12,y:65}, lastMove = 0, peers = [], helpPending = false;
   let walkingTimer = null;
@@ -21,7 +22,7 @@
   const curiosities=Array.isArray(window.LobbyCuriosities)
     ? window.LobbyCuriosities : [];
   let curiosityQueue=[],curiosityIndex=0,lastCuriosityAt=0;
-  let releaseAnnounced=false;
+  let releaseAnnounced=false,postCompleted=false;
   function shuffleCuriosities() {
     curiosityQueue=curiosities.map((_,i)=>i);
     for(let i=curiosityQueue.length-1;i>0;i--){
@@ -107,7 +108,7 @@
     ownPositionInitialized=false;
     for(const node of avatarNodes.values())clearTimeout(node.bubbleTimer);
     $("lobbyAvatars").textContent="";avatarNodes.clear();
-    roomTimer = null; onScreen = false; approved = false;
+    roomTimer = null; onScreen = false; approved = false;postCompleted=false;
     releaseAnnounced=false;
     $("lobbyReleaseNotice").classList.add("hidden");
     exitImmersive();
@@ -117,7 +118,8 @@
   function status(name) {
     $("lobbyConnection").textContent = name;
   }
-  function showRoom(studentName) {
+  function showRoom(studentName,completed=false) {
+    postCompleted=!!completed;
     onScreen = true;
     movementSender?.close();
     movementSender=window.ModoProvaPerformance?.createLatestSender(
@@ -132,9 +134,12 @@
     $("lobbyStudentName").textContent = studentName
       ? "Bem-vindo(a), " + studentName + "." : "Aguardando o professor…";
     $("lobbyEnterExam").disabled = true;
-    $("lobbyStatusBadge").textContent = "Aguardando";
+    $("lobbyEnterExam").classList.add("hidden");
+    $("lobbyStatusBadge").textContent = postCompleted?"Finalizada":"Aguardando";
     $("lobbyStatusBadge").className = "pill";
-    displayMessage("Você entrou no pátio virtual. Aguarde o professor liberar sua prova.");
+    displayMessage(postCompleted
+      ?"Sua avaliação foi concluída. Aguarde seus colegas aqui no pátio; não é possível reabrir sua tentativa."
+      :"Você entrou no pátio virtual. Aguarde o professor liberar sua prova.");
     releaseAnnounced=false;
     $("lobbyReleaseNotice").classList.add("hidden");
     resetCuriosities();
@@ -181,9 +186,9 @@
       // sem criar requisições adicionais ao servidor por quadro.
       node.a.style.left=Math.min(96,Math.max(4,Number.isFinite(x)?x:12))+"%";
       node.a.style.top=Math.min(91,Math.max(8,Number.isFinite(y)?y:65))+"%";
-      node.a.setAttribute("aria-label",p.self?
-        "Seu personagem":"Outro estudante aguardando");
-      node.label.textContent=p.self?"Você":"Colega";
+      const firstName=String(p.first_name||"Colega").trim().split(/\s+/)[0].slice(0,35);
+      node.a.setAttribute("aria-label",p.self?"Seu personagem":"Colega "+firstName);
+      node.label.textContent=p.self?"Você":firstName;
       const emote=({wave:"Olá!",question:"?",ready:"OK"})[p.emote]||"";
       node.emote.textContent=emote;
       node.emote.classList.toggle("hidden",!emote);
@@ -206,13 +211,16 @@
   }
   function updateAccessView() {
     $("lobbyHelpButton").classList.remove("hidden");
-    $("lobbyEnterExam").disabled=!approved || busy;
-    $("lobbyStatusBadge").textContent=approved?"Prova liberada":"Aguardando prova";
-    $("lobbyStatusBadge").className=approved?"pill ok":"pill";
-    displayMessage(approved
-      ? "O professor liberou sua prova. Clique em Entrar na avaliação."
+    $("lobbyEnterExam").disabled=!approved || busy || postCompleted;
+    $("lobbyEnterExam").classList.toggle("hidden",postCompleted||!approved);
+    $("lobbyStatusBadge").textContent=postCompleted?"Avaliação concluída":approved?"Prova liberada":"Aguardando prova";
+    $("lobbyStatusBadge").className=postCompleted||approved?"pill ok":"pill";
+    displayMessage(postCompleted
+      ? "Avaliação finalizada. Aguarde aqui os demais colegas; sua nota e suas respostas estão preservadas."
+      : approved
+      ? "Prova autorizada. Abrindo automaticamente a tela de regras…"
       : "Você está na sala de espera. Aguarde a liberação da prova pelo professor.",
-      approved?"ok":"info");
+      postCompleted||approved?"ok":"info");
   }
   async function poll() {
     if (!token || !onScreen || document.hidden || pollBusy) return;
@@ -225,13 +233,17 @@
       $("lobbyHelpButton").textContent = helpPending ? "Cancelar pedido de ajuda" : "Preciso de ajuda";
       status(result.is_active ? "Conectado à escola • atualização automática"
         : "Avaliação temporariamente indisponível.");
-      const nowApproved=!!result.authorized && !!result.is_active;
-      if(nowApproved&&!approved)showReleaseNotice();
+      postCompleted=postCompleted||!!result.finished;
+      const nowApproved=!postCompleted && !!result.authorized && !!result.is_active;
+      const newlyReleased=nowApproved&&!approved;
       approved=nowApproved;
       if(!approved && Date.now()-lastCuriosityAt>=24000)
         nextCuriosity();
       updateAccessView();
       drawAvatars();
+      // A liberação não inicia a prova: abre a tela de regras, onde o aluno
+      // ainda deve aceitar as condições e clicar para iniciar.
+      if(newlyReleased)await enter();
     } catch(err) {
       status("Sem conexão com a sala. Suas respostas não foram afetadas; reconectando…");
     }finally{
@@ -279,7 +291,7 @@
     if (!stored?.token) return false;
     acceptEntry=onEntry;
     token=stored.token;
-    showRoom(stored.studentName);
+    showRoom(stored.studentName,!!stored.completed);
     beginPoll();
     return true;
   }
@@ -296,12 +308,38 @@
       if(document.fullscreenElement===lobbyScreen()){
         try { await document.exitFullscreen(); } catch {}
       }
+      // O token do pátio fica somente nesta sessão do navegador e permite
+      // retorno apenas após o banco confirmar a finalização da tentativa.
+      if(!mp.teacherPreview)sessionStorage.setItem(completedCacheKey,JSON.stringify({
+        token,studentName:payload.student_name||$("lobbyStudentName").textContent
+      }));
       resetRoom();
       acceptEntry(payload);
     } catch(err) {
       displayMessage(err.message||"Não foi possível entrar. Solicite ajuda ao professor.","error");
       busy=false; $("lobbyEnterExam").disabled=!approved;
     }
+  }
+  async function returnCompleted() {
+    if(mp.teacherPreview)return false;
+    let stored;
+    try{stored=JSON.parse(sessionStorage.getItem(completedCacheKey)||"null");}
+    catch{return false;}
+    if(!stored?.token)return false;
+    const result=await mp.rpc("student_lobby_return",{p_lobby_token:stored.token});
+    if(!result?.ok||!result.finished)throw new Error("Não foi possível confirmar o retorno à sala.");
+    resetRoom();
+    token=stored.token;
+    showRoom(stored.studentName,true);
+    sessionStorage.setItem(cacheKey,JSON.stringify({token,studentName:stored.studentName,completed:true}));
+    beginPoll();
+    return true;
+  }
+  async function resumeCompleted(){
+    let saved;
+    try{saved=JSON.parse(sessionStorage.getItem(cacheKey)||"null");}catch{return false;}
+    if(!saved?.completed)return false;
+    return returnCompleted();
   }
   async function move(dx,dy,emote=null,auto=false) {
     if(!auto){clearInterval(walkingTimer);walkingTimer=null;}
@@ -398,5 +436,5 @@
     });
   }
   setup();
-  mp.lobbyBridge={join,resume,reset:resetRoom,refresh:poll,showBubble};
+  mp.lobbyBridge={join,resume,returnCompleted,resumeCompleted,reset:resetRoom,refresh:poll,showBubble};
 })();
