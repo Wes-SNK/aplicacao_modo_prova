@@ -11,7 +11,7 @@ test("notas antigas e futuras exibem escala 0..10 sem alterar valores brutos",()
  assert.equal(grades.toTen(0,40),0);
  assert.equal(grades.toTen(23,40),5.75);
  assert.equal(grades.toTen(null,40),null);
- assert.equal(grades.display(18,20),"9.00 / 10,00");
+ assert.equal(grades.display(18,20),"9,00 / 10,00");
  const grade=read("migrations/031_notas_escala_dez.sql");
  assert.match(grade,/Nota finalizada não pode ser recalculada/);
  assert.match(grade,/round\(v_score\/v_max\*10,2\)/);
