@@ -2,6 +2,20 @@
 
 Aplicação 100% web para avaliações em laboratório. Não exige instalação no computador do aluno.
 
+## Ajustes pós-simulado (01/12/2026)
+
+Após a aplicação do simulado de revisão, foram ajustados os fluxos abaixo:
+
+- **Nomes no pátio:** os avatares e as menções do chat identificam colegas pelo **primeiro nome**, nunca pelo nome completo. A RPC de sala devolve apenas o primeiro nome mediante token válido.
+- **Liberação automática das regras:** ao receber autorização, o aluno é conduzido diretamente da sala para **Regras da avaliação**, sem clicar em "Ir para prova". A autorização não inicia a contagem ou libera a prova antes de o aluno marcar que leu as regras e clicar em **Iniciar**. O login preserva essa transição mesmo se a autorização ocorrer durante a identificação.
+- **Pós-prova:** na tela final do simulado o estudante pode conferir respostas e explicações. O botão **Concluir revisão e voltar à sala de espera** chama `student_lobby_return`. A RPC exige uma tentativa **finalizada** e mantém a tentativa fechada; alunos podem aguardar seus colegas no pátio sem reabrir questões. A sessão de retorno fica somente na aba do navegador, para recuperação após atualização.
+- **Escala de notas:** todas as notas mostradas ao professor e aos alunos, inclusive exportações, são apresentadas de **0 a 10**. A função de correção `_grade_attempt` utiliza máximo 10 para *novas* finalizações. Registros históricos já finalizados **não são recalculados nem substituídos**; a interface converte a escala apenas para exibição.
+- **Prova bimestral de 03/12:** as 40 questões existentes passam a **28 fáceis, 10 médias e 2 difíceis**, com **0,25 ponto por questão** (máximo **10**). Permanecem as questões e gabaritos previamente cadastrados. A revisão da classificação pelo professor deve ocorrer antes de publicar a prova.
+
+SQL em `migrations/030_retorno_sala_nomes.sql`, `031_notas_escala_dez.sql` e `032_prova_bimestral_28_10_2.sql`. Testes em `tests/post-exam-lobby-db.sql`, `tests/grade-scale-ten-db.sql`, `tests/bimestral-difficulty-db.sql` e `tests/post-exam-flow.test.cjs`. Executar sempre os testes de regressão do workflow antes da aplicação oficial.
+
+---
+
 ## Alunos: seleção de turma e vínculo excepcional (30/11/2026)
 
 A página **Alunos** agora oferece seleção do estudante cadastrado (`studentEditSelect`) e escolha da **turma principal** em um menu (`studentAdminClass`) preenchido pela RPC `teacher_class_options`. O campo de turma não aceita mais digitação livre.
