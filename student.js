@@ -716,6 +716,8 @@
         : "Sua prova está encerrada. Volte à sala para aguardar seus colegas.")
       : (state.assessmentMode === "simulation"?"Revise as questões antes de encerrar.":"Você já pode chamar o professor.");
     $("btnReturnLobby").classList.toggle("hidden",!state.supervised||isTeacherPreview);
+    $("btnReturnLobby").textContent=state.assessmentMode==="simulation"
+      ?"Concluir revisão e voltar à sala de espera":"Voltar à sala de espera";
     $("postExamMessage").textContent="";
     renderSimulationResult(simulationData);
     $("fullscreenOverlay").classList.add("hidden");
