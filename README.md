@@ -2,6 +2,17 @@
 
 Aplicação 100% web para avaliações em laboratório. Não exige instalação no computador do aluno.
 
+## Ajustes pós-simulado e prova bimestral (01/12/2026)
+
+- **Sala de espera:** os avatares e destinatários do chat exibem somente o primeiro nome dos estudantes, retornado pelo servidor para alunos presentes na mesma avaliação. Identificadores internos e histórico de notas não são divulgados aos colegas.
+- **Liberação:** após a autorização individual do professor, o acompanhamento da sala abre automaticamente a tela de **regras**. A prova só começa quando o aluno confirma as regras e clica em **Iniciar avaliação**; o token da tentativa continua controlado pelo Supabase.
+- **Fim e revisão:** após a finalização confirmada, o simulado apresenta a correção e o botão **Concluir revisão e voltar à sala de espera**. Na prova, aparece **Voltar à sala de espera**. A RPC `student_lobby_return` verifica se a tentativa foi finalizada antes de permitir o retorno. O chat permanece bloqueado durante a prova e pode voltar a funcionar no pátio após a finalização, conforme a configuração do professor. Uma tentativa concluída nunca é reaberta por esse retorno.
+- **Escala de notas:** as novas correções usam `round((pontos obtidos/pontos possíveis) * 10, 2)`, com máximo 10. O painel, o resultado do simulado e as exportações mostram notas na escala **0 a 10**, convertendo visualmente resultados antigos sem alterar as notas brutas, a correção registrada ou o histórico imutável.
+- **Prova bimestral de 03/12/2026:** 40 questões, sendo **28 fáceis, 10 médias e 2 difíceis**, dez questões por disciplina, com peso **0,25 ponto** cada. A classificação foi feita sobre as questões já existentes e não alterou seus enunciados ou gabaritos. A prova permanece fora do ar para publicação manual pelo professor.
+- **Validação:** migrações `030_retorno_sala_nomes.sql`, `031_notas_escala_dez.sql`, `032_prova_bimestral_28_10_2.sql`; testes de fluxo `post-exam-flow.test.cjs`, de banco `post-exam-lobby-db.sql`, `grade-scale-ten-db.sql` e `bimestral-difficulty-db.sql`. As duas primeiras provas de integração foram também executadas em transação revertida no Supabase real. O histórico existente não foi recalculado.
+
+---
+
 ## Ajustes pós-simulado (01/12/2026)
 
 Após a aplicação do simulado de revisão, foram ajustados os fluxos abaixo:
