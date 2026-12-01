@@ -46,7 +46,7 @@ jobs:
           node-version: "22"
       - name: Validate JavaScript syntax
         run: |
-          for file in config.js common.js professor.js student.js presets.js preview-aluno.js supervision-utils.js lobby-curiosities.js client-performance.js lobby-chat-utils.js lobby-chat.js chat-professor.js teacher-help-summary.js lobby.js monitoramento.js alunos.js teacher-login.js teacher-pages.js teacher-classes.js turma-entry.js class-chooser.js; do
+          for file in config.js common.js professor.js student.js presets.js preview-aluno.js supervision-utils.js lobby-curiosities.js client-performance.js lobby-chat-utils.js lobby-chat.js chat-professor.js teacher-help-summary.js lobby.js monitoramento.js alunos.js teacher-login.js teacher-pages.js teacher-classes.js turma-entry.js class-chooser.js grade-scale-utils.js; do
             node --check "$file"
           done
       - name: Validate SVG map structure without external assets
@@ -79,6 +79,9 @@ jobs:
           test -s migrations/027_troca_turma_segura.sql
           test -s migrations/028_desativar_vinculo_legado.sql
           test -s migrations/029_multiplas_turmas_alunos.sql
+          test -s migrations/030_retorno_sala_nomes.sql
+          test -s migrations/031_notas_escala_dez.sql
+          test -s migrations/032_prova_bimestral_28_10_2.sql
       - name: Apply migrations to isolated PostgreSQL and test real authorization rules
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/bootstrap-postgres.sql
@@ -108,3 +111,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migrations/028_desativar_vinculo_legado.sql
           psql -v ON_ERROR_STOP=1 -f migrations/029_multiplas_turmas_alunos.sql
           psql -v ON_ERROR_STOP=1 -f tests/multi-class-students-db.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/030_retorno_sala_nomes.sql
+          psql -v ON_ERROR_STOP=1 -f tests/post-exam-lobby-db.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/031_notas_escala_dez.sql
+          psql -v ON_ERROR_STOP=1 -f tests/grade-scale-ten-db.sql
+          psql -v ON_ERROR_STOP=1 -f tests/bimestral-difficulty-db.sql
