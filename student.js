@@ -584,7 +584,7 @@
 
     const score = document.createElement("p");
     score.className = "result-score";
-    score.textContent = `Resultado: ${Number(data.score || 0).toFixed(1)} / ${Number(data.max_score || 0).toFixed(1)} • ${Number(data.percentage || 0).toFixed(1)}% de acertos`;
+    score.textContent = `Nota: ${window.ModoProvaGrades.display(data.score,data.max_score)} • ${Number(data.percentage || 0).toFixed(1)}% de acertos`;
     area.appendChild(score);
 
     // A prova e o simulado usam bancos independentes. Neste simulado de revisão,
@@ -708,9 +708,13 @@
     $("timer").classList.add("hidden");
     $("finishedMessage").textContent = message;
     $("finishedHeading").textContent = state.assessmentMode === "simulation" ? "Simulado finalizado" : "Avaliação finalizada";
-    $("finishedInstruction").textContent = state.assessmentMode === "simulation"
-      ? "Revise as questões abaixo antes de encerrar."
-      : "Você já pode chamar o professor.";
+    $("finishedInstruction").textContent = state.supervised
+      ? (state.assessmentMode === "simulation"
+        ? "Revise a correção e depois retorne à sala para aguardar seus colegas."
+        : "Sua prova está encerrada. Volte à sala para aguardar seus colegas.")
+      : (state.assessmentMode === "simulation"?"Revise as questões antes de encerrar.":"Você já pode chamar o professor.");
+    $("btnReturnLobby").classList.toggle("hidden",!state.supervised||isTeacherPreview);
+    $("postExamMessage").textContent="";
     renderSimulationResult(simulationData);
     $("fullscreenOverlay").classList.add("hidden");
     $("submitOverlay").classList.add("hidden");
@@ -851,6 +855,21 @@
     $("btnCancelSubmit").addEventListener("click", closeSubmitConfirmation);
     $("btnConfirmSubmit").addEventListener("click", () => submitExam("submitted", false));
     $("btnReturnFullscreen").addEventListener("click", requestFullscreen);
+    $("btnReturnLobby").addEventListener("click",async()=>{
+      const btn=$("btnReturnLobby");
+      if(btn.disabled||!state.supervised)return;
+      btn.disabled=true;
+      $("postExamMessage").textContent="Confirmando finalização e reabrindo a sala…";
+      try{
+        const returned=await window.ModeProva.lobbyBridge?.returnCompleted();
+        if(!returned)throw new Error("A sessão da sala não foi encontrada neste navegador.");
+        state.active=false;
+        showScreen("screenLobby");
+      }catch(err){
+        $("postExamMessage").textContent=err.message||"Não foi possível voltar à sala. Chame o professor.";
+        btn.disabled=false;
+      }
+    });
 
     window.addEventListener("online", async () => {
       environmentChecks();
@@ -867,6 +886,8 @@
     try {
       const resumed = await tryResume();
       if (!resumed) {
+        const completed=await window.ModeProva.lobbyBridge?.resumeCompleted?.().catch(()=>false);
+        if(completed){showScreen("screenLobby");return;}
         const waiting = await window.ModeProva.lobbyBridge?.resume(payload => {
           hydrate(payload);
           renderRules();
