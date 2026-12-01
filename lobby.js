@@ -111,6 +111,7 @@
     roomTimer = null; onScreen = false; approved = false;postCompleted=false;
     releaseAnnounced=false;
     $("lobbyReleaseNotice").classList.add("hidden");
+    $("lobbyEnterExam").classList.add("hidden");
     exitImmersive();
     token = null; peers = []; busy = false;
     sessionStorage.removeItem(cacheKey);
