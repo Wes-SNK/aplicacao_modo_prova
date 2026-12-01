@@ -222,7 +222,9 @@
         showScreen("screenRules");
       });
       if (admitted) {
-        showScreen("screenLobby");
+        // A autorização pode chegar antes da conclusão do login: não ocultar
+        // a tela de regras que a sala abriu automaticamente neste intervalo.
+        showScreen(state.sessionToken?"screenRules":"screenLobby");
         setMessage($("loginMessage"), "", "info");
         return;
       }
@@ -893,7 +895,7 @@
           renderRules();
           showScreen("screenRules");
         });
-        showScreen(waiting ? "screenLobby" : "screenLogin");
+        showScreen(waiting ? (state.sessionToken?"screenRules":"screenLobby") : "screenLogin");
       }
     } catch (err) {
       showScreen("screenLogin");
