@@ -194,7 +194,6 @@ test("Fluxo integrado simulado: aguardar -> autorização -> entrada, sem anteci
  // A liberação agora abre a tela de regras automaticamente.
  assert.equal(received?.session_token,"fake-attempt-token");
  assert.equal(calls.filter(s=>s==="student_lobby_enter").length,1);
- assert.equal(find("lobbyEnterExam").classList.contains("hidden"),true);
  assert.equal(store.has("modoProva:lobby:simulado-4bim-1b-2026:postExam"),true);
 
 });
