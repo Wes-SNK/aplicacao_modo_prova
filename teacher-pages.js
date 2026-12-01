@@ -153,7 +153,7 @@
 
     // Carrega módulos em sequência; professor.js registra login e inicia o
     // painel. Os componentes especializados verificam a sessão existente.
-    for(const src of ["professor.js","presets.js","alunos.js"]){
+    for(const src of ["grade-scale-utils.js","professor.js","presets.js","alunos.js"]){
       await loadScript(src);
     }
     // O controle do aluno voltou a aparecer tanto no Painel de controle quanto
