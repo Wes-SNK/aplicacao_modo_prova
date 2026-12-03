@@ -620,16 +620,26 @@
 
     const released=data.review_released!==false;
     const isExam=state.assessmentMode==="exam";
+    // A nota é exibida imediatamente após a finalização confirmada, mesmo
+    // quando o professor ainda não liberou o gabarito.
+    if(data.score!=null && data.max_score!=null){
+      const percentage=data.percentage!=null ? Number(data.percentage)
+        :Number(data.max_score)>0 ? Number(data.score)/Number(data.max_score)*100 : 0;
+      const score=document.createElement("p");
+      score.className="result-score";
+      score.textContent=`Resultado: ${window.ModoProvaGrades.display(data.score,data.max_score)} • ${percentage.toFixed(1)}% da pontuação`;
+      area.appendChild(score);
+    }else if(isExam){
+      const pending=document.createElement("p");
+      pending.className="field-help";
+      pending.textContent="Consultando sua nota no servidor. A tentativa já foi finalizada.";
+      area.appendChild(pending);
+    }
     if(!released){
       const notice=document.createElement("p");
       notice.className="field-help";
-      notice.textContent="Confira abaixo as respostas enviadas. O gabarito, a nota e as explicações serão disponibilizados quando o professor liberar a correção. Não é possível alterar a tentativa finalizada.";
+      notice.textContent="Confira abaixo suas respostas. A nota já está disponível; o gabarito e as explicações aparecerão quando o professor liberar a correção. Não é possível alterar a tentativa finalizada.";
       area.appendChild(notice);
-    }else{
-      const score = document.createElement("p");
-      score.className = "result-score";
-      score.textContent = `Nota: ${window.ModoProvaGrades.display(data.score,data.max_score)} • ${Number(data.percentage || 0).toFixed(1)}% da pontuação`;
-      area.appendChild(score);
     }
 
     // A prova e o simulado usam bancos independentes. Neste simulado de revisão,
@@ -703,27 +713,44 @@
     });
   }
 
-  async function finishAfterSubmission(message) {
+  function ownAnswersPreview(result=null){
+    // Os dados de resultado vêm exclusivamente de uma submissão confirmada
+    // pelo servidor. Nunca inferir a nota das respostas do navegador.
+    return {
+      review_released:false,
+      score:result?.score??null,
+      max_score:result?.max_score??null,
+      questions:state.questions.map((q,i)=>({
+        position:i+1,stem:q.stem,options:q.options,
+        answer:state.answers[q.id]||{}
+      }))
+    };
+  }
+
+  async function finishAfterSubmission(message, submissionResult=null) {
+    const isExam=state.assessmentMode==="exam";
+    // Exibir imediatamente a nota da resposta de submit_attempt, sem
+    // aguardar uma segunda consulta (importante na rede da escola).
+    if(isExam)finishUi(message,ownAnswersPreview(submissionResult));
     let reviewData=null;
     try{
-      reviewData=state.assessmentMode==="simulation"
-        ? await rpc("simulation_result",{p_session_token:state.sessionToken})
-        : await rpc("student_exam_review",{p_session_token:state.sessionToken});
+      reviewData=isExam
+        ?await rpc("student_exam_review",{p_session_token:state.sessionToken})
+        :await rpc("simulation_result",{p_session_token:state.sessionToken});
     }catch{
-      // A confirmação da finalização já foi persistida no servidor.
-      // Mesmo com oscilação de rede, mostrar apenas respostas locais,
-      // NUNCA gabaritos da prova.
-      if(state.assessmentMode==="exam"){
-        reviewData={
-          review_released:false,
-          questions:state.questions.map((q,i)=>({
-            position:i+1,stem:q.stem,options:q.options,
-            answer:state.answers[q.id]||{}
-          }))
-        };
-      }
+      // A prova já foi finalizada no servidor e a nota da submissão
+      // continua visível. O aluno pode tentar consultar o resultado novamente.
     }
-    finishUi(message,reviewData);
+    if(!isExam){
+      finishUi(message,reviewData);
+      return;
+    }
+    // Não substituir o conteúdo do pátio se o aluno já concluiu a revisão.
+    if(reviewData && !$("screenFinished").classList.contains("hidden")){
+      renderSimulationResult(reviewData);
+      $("btnRefreshExamReview").classList.toggle("hidden",
+        reviewData.review_released!==false);
+    }
   }
 
   async function openFinishedReview(){
@@ -763,7 +790,7 @@
       state.status = payload.status;
       await finishAfterSubmission(reason === "time_expired"
         ? (state.assessmentMode === "simulation" ? "O tempo do simulado terminou e as respostas foram enviadas." : "O tempo da avaliação terminou e as respostas foram enviadas.")
-        : (state.assessmentMode === "simulation" ? "Simulado finalizado. Confira seu resultado abaixo." : "Suas respostas foram enviadas com sucesso."));
+        : (state.assessmentMode === "simulation" ? "Simulado finalizado. Confira seu resultado abaixo." : "Suas respostas foram enviadas. Confira sua nota e revise a prova abaixo."),payload);
     } catch {
       if(reason==="time_expired" && automatic){
         try{
