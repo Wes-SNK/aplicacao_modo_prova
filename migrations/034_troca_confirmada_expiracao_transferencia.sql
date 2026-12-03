@@ -24,8 +24,14 @@ BEGIN
  WHERE exam_id=v_exam.id AND class_group<>p_class_group;
  IF v_assigned IS NOT NULL
  THEN RAISE EXCEPTION 'Esta avaliação já está em uso na turma %',v_assigned;END IF;
- -- Uma prova que já possui registros de outra turma não pode ser reaproveitada.
- IF EXISTS(SELECT 1 FROM public.attempts a
+ -- Um estudante transferido mantém notas e tentativas antigas. Não interpretar
+ -- a turma ATUAL do estudante como turma original da tentativa.
+ IF EXISTS(SELECT 1 FROM public.exam_supervision sup
+   WHERE sup.exam_id=v_exam.id AND sup.class_group<>p_class_group)
+ THEN RAISE EXCEPTION 'A avaliação já pertence a outra turma. Duplique o preset';END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.exam_supervision sup
+   WHERE sup.exam_id=v_exam.id AND sup.class_group=p_class_group)
+ AND EXISTS(SELECT 1 FROM public.attempts a
    JOIN public.students s ON s.id=a.student_id
    WHERE a.exam_id=v_exam.id AND NOT public._student_in_class(s.id,p_class_group))
  THEN RAISE EXCEPTION 'A avaliação já possui tentativas de outra turma. Duplique o preset';END IF;
