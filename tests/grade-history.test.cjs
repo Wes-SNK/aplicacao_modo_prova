@@ -47,3 +47,17 @@ test("painel mostra e exporta todas as notas, não apenas a tentativa atual",()=
  assert.match(teacher,/function exportGradeHistoryCsv\(\)/);
  assert.match(teacher,/dashboardData\.grade_history/);
 });
+
+test("histórico identifica avaliação original na tabela e no CSV sem alterar notas",()=>{
+ const rpc=read("migrations/033_identificacao_avaliacao_historico.sql");
+ assert.match(sql,/exam_slug text NOT NULL/);
+ assert.match(sql,/exam_title text NOT NULL/);
+ assert.match(rpc,/'exam_title',h\.exam_title,'exam_slug',h\.exam_slug/);
+ assert.match(rpc,/FROM public\.grade_history h WHERE h\.exam_id=e\.id/);
+ assert.match(panel,/<th>Avaliação<\/th>/);
+ assert.match(teacher,/item\.exam_title\|\|item\.exam_slug/);
+ assert.match(teacher,/"Avaliação","Identificador da avaliação"/);
+ assert.match(teacher,/h\.exam_title\|\|"",h\.exam_slug\|\|""/);
+ assert.match(teacher,/ModoProvaGrades\.display\(item\.score,item\.max_score\)/);
+ assert.match(teacher,/ModoProvaGrades\.toTen\(h\.score,h\.max_score\)/);
+});
