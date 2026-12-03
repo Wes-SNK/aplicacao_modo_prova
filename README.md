@@ -772,3 +772,14 @@ Para futuras aplicações, o resultado da própria tentativa passa a ter caminho
 - O servidor continua exigindo tokens privados e tentativa encerrada, sem expor gabarito, acertos por questão ou explicações antes da liberação docente. Não há alterações em notas, tentativas, respostas, tempos nem no histórico.
 
 Cobertura: `tests/resultado-recuperacao-posterior.test.cjs`, `tests/resultado-automatico-040-ui.test.cjs`, além dos testes de integração PostgreSQL existentes.
+
+
+### Correção automática após finalizar — 03/12/2026 (migração 041)
+
+**Política vigente — substitui o bloqueio manual descrito nas migrações 039/040:** Ao concluir uma prova ou simulado, o estudante pode consultar **imediatamente sua nota (0–10), gabarito, identificação de acertos e erros, questões anuladas e justificativas**. A sala de espera mantém o botão **Revisar minha prova** para quem já finalizou. **Não é necessário liberar manualmente o gabarito no painel**; os controles correspondentes foram removidos.
+
+A RPC `student_exam_review` exige token privado de sessão ou da sala e status `submitted` ou `auto_submitted`. Tentativas em andamento e preparadas não têm acesso ao gabarito. A migração `migrations/041_correcao_automatica_apos_finalizacao.sql` ignora, para fins de consulta, a antiga tabela de liberação docente, que fica preservada apenas para compatibilidade. Não há recálculo de pontuações nem alterações em respostas, tentativas, notas ou histórico.
+
+**Atenção pedagógica:** os alunos que finalizam antes dos demais podem compartilhar externamente as respostas corretas. Esta opção foi adotada por decisão expressa do professor responsável e vale para as avaliações geridas pela aplicação.
+
+Cobertura: `tests/correcao-automatica-041-db.sql` e `tests/correcao-automatica-041-ui.test.cjs`, com casos de tentativa concluída, ainda em andamento, consulta pelo pátio, gabarito, justificativas e histórico imutável.
