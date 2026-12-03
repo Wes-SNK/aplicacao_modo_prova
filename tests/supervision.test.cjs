@@ -326,7 +326,7 @@ test("Curiosidades são conteúdo educativo local, sem questões ou rede",()=>{
   assert.match(html,/id="lobbyDismissRelease"/);
   assert.match(html,/role="status" aria-live="polite"/);
   assert.ok(html.indexOf('src="lobby-curiosities.js"')<
-    html.indexOf('src="lobby.js?v=20261203-resultado-auto-1"'));
+    html.indexOf('src="lobby.js?v=20261203-revisao-estavel-1"'));
  }
 });
 
