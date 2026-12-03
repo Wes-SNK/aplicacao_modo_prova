@@ -84,6 +84,7 @@ jobs:
           test -s migrations/032_prova_bimestral_28_10_2.sql
           test -s migrations/033_identificacao_avaliacao_historico.sql
           test -s migrations/036_historico_geral_paginado.sql
+          test -s migrations/037_anular_conversoes_binario_decimal.sql
           test -s migrations/034_troca_confirmada_expiracao_transferencia.sql
           test -s migrations/035_agendamento_expiracao.sql
       - name: Apply migrations to isolated PostgreSQL and test real authorization rules
@@ -126,3 +127,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/class-switch-expiration-034-db.sql
           psql -v ON_ERROR_STOP=1 -f migrations/036_historico_geral_paginado.sql
           psql -v ON_ERROR_STOP=1 -f tests/general-grade-history-036-db.sql
+          psql -v ON_ERROR_STOP=1 -f tests/annulment-037-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/037_anular_conversoes_binario_decimal.sql
+          psql -v ON_ERROR_STOP=1 -f tests/annulment-037-db.sql
