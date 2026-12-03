@@ -112,6 +112,7 @@
     releaseAnnounced=false;
     $("lobbyReleaseNotice").classList.add("hidden");
     $("lobbyEnterExam").classList.add("hidden");
+    $("lobbyReviewButton").classList.add("hidden");
     exitImmersive();
     token = null; peers = []; busy = false;
     sessionStorage.removeItem(cacheKey);
@@ -214,6 +215,7 @@
     $("lobbyHelpButton").classList.remove("hidden");
     $("lobbyEnterExam").disabled=!approved || busy || postCompleted;
     $("lobbyEnterExam").classList.toggle("hidden",postCompleted||!approved);
+    $("lobbyReviewButton").classList.toggle("hidden",!postCompleted||mp.teacherPreview);
     $("lobbyStatusBadge").textContent=postCompleted?"Avaliação concluída":approved?"Prova liberada":"Aguardando prova";
     $("lobbyStatusBadge").className=postCompleted||approved?"pill ok":"pill";
     displayMessage(postCompleted
@@ -321,6 +323,18 @@
       busy=false; $("lobbyEnterExam").disabled=!approved;
     }
   }
+  function reviewToken(){
+    // A conferência de pós-prova usa a sessão privada da sala.
+    // Apenas um aluno que concluiu a tentativa vê este botão.
+    if(mp.teacherPreview||!postCompleted)return null;
+    return token;
+  }
+  function pauseForReview(){
+    if(!postCompleted)return;
+    clearInterval(roomTimer);roomTimer=null;onScreen=false;
+    mp.lobbyChat?.close();
+    exitImmersive();
+  }
   async function returnCompleted() {
     if(mp.teacherPreview)return false;
     let stored;
@@ -415,6 +429,9 @@
     $("lobbyMap").addEventListener("click",walkToPoint);
     document.addEventListener("fullscreenchange",syncFullscreenButton);
     $("lobbyEnterExam").addEventListener("click",enter);
+    $("lobbyReviewButton").addEventListener("click",()=>{
+      if(postCompleted)mp.openFinishedReview?.();
+    });
     document.addEventListener("keydown",e=>{
       if (!onScreen)return;
       if(e.key==="Escape" && immersiveFallback){
@@ -437,5 +454,6 @@
     });
   }
   setup();
-  mp.lobbyBridge={join,resume,returnCompleted,resumeCompleted,reset:resetRoom,refresh:poll,showBubble};
+  mp.lobbyBridge={join,resume,returnCompleted,resumeCompleted,
+    reviewToken,pauseForReview,reset:resetRoom,refresh:poll,showBubble};
 })();
