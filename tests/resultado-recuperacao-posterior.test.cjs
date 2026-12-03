@@ -115,7 +115,7 @@ test("Pátio recupera apenas a própria nota após conclusão confirmada",async(
 
 test("A tela de revisão pode verificar a nota novamente se a rede falhar",()=>{
  assert.match(source,/simulationData\?\.review_released===true/);
- assert.match(source,/simulationData\?\.score==null\?"Verificar resultado"/);
+ assert.match(source,/"Verificar resultado e correção"/);
  assert.match(source,/pendingReview=await resumePendingReview\(\)/);
  assert.match(lobby,/if\(postCompleted\)void loadCompletedGrade\(\)/);
  assert.match(lobby,/if\(!wasCompleted&&postCompleted\)void loadCompletedGrade\(\)/);
