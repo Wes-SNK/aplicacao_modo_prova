@@ -39,7 +39,7 @@ test("O pátio oferece Revisar minha prova somente para tentativas concluídas",
    assert.match(html,/id="lobbyReviewButton" class="primary hidden" type="button">Revisar minha prova<\/button>/);
    assert.match(html,/student\.js\?v=20261203-resultado-auto-1/);
  }
- assert.match(lobby,/!postCompleted\|\|mp\.teacherPreview/);
+ assert.match(lobby,/const showReview=postCompleted&&!mp\.teacherPreview/);
  assert.match(lobby,/mp\.openFinishedReview\?\.\(\)/);
  assert.match(js,/p_lobby_token:lobbyToken/);
 });

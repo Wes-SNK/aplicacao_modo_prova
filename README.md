@@ -751,3 +751,10 @@ A revisão usa a função `student_exam_review` da migração `migrations/039_re
 A prova apresenta agora o **resultado individual imediatamente após a finalização**, com nota na escala 0–10 e percentual da pontuação, sem exigir liberação docente. A tela usa primeiramente o resultado retornado pela RPC `submit_attempt`, sem esperar pela consulta de 40 questões; em seguida recupera os detalhes da revisão. Se houver oscilação de rede depois da submissão, a nota confirmada continua visível. Para os alunos que já terminaram e estão no pátio, o botão passou a se chamar **Revisar minha prova**, acessando a mesma nota e suas respostas sem reabrir a tentativa.
 
 A migração `migrations/040_resultado_imediato_revisao.sql` libera exclusivamente `score`, `max_score` e `percentage` da **própria tentativa finalizada**, validada pelo token de sessão/pátio. Gabarito, explicações e indicação de acerto/erro permanecem ocultos até o professor liberar a correção conforme a migração 039; a função não altera notas, respostas ou registros históricos. **Alunos com tentativa em andamento não podem consultar a nota.** Testes: `tests/resultado-automatico-040-db.sql` e `tests/resultado-automatico-040-ui.test.cjs`.
+
+
+### Correção de oscilação do botão de revisão no pátio (03/12/2026)
+
+O botão **Revisar minha prova**, exibido somente a estudantes com tentativa finalizada, agora mantém a visibilidade estável durante as consultas de presença a cada dois segundos. A sala só atualiza os elementos de autorização, revisão e mensagens quando o respectivo estado realmente muda, evitando redesenhos e possível intermitência visual. O estado de tela é reiniciado ao trocar de sessão ou voltar ao pátio. Nenhuma alteração de schema, prova, resposta, nota ou tentativa foi necessária.
+
+Teste de regressão: `tests/lobby-review-stability.test.cjs`, que simula trinta atualizações sem mudança de estado e verifica a permanência do botão.

@@ -23,6 +23,9 @@
     ? window.LobbyCuriosities : [];
   let curiosityQueue=[],curiosityIndex=0,lastCuriosityAt=0;
   let releaseAnnounced=false,postCompleted=false;
+  // Evita redesenhar os controles a cada poll de 2 s, que causa
+  // oscilação visual no botão de revisão em dispositivos modestos.
+  let accessViewKey=null;
   function shuffleCuriosities() {
     curiosityQueue=curiosities.map((_,i)=>i);
     for(let i=curiosityQueue.length-1;i>0;i--){
@@ -109,6 +112,7 @@
     for(const node of avatarNodes.values())clearTimeout(node.bubbleTimer);
     $("lobbyAvatars").textContent="";avatarNodes.clear();
     roomTimer = null; onScreen = false; approved = false;postCompleted=false;
+    accessViewKey=null;
     releaseAnnounced=false;
     $("lobbyReleaseNotice").classList.add("hidden");
     $("lobbyEnterExam").classList.add("hidden");
@@ -122,6 +126,7 @@
   }
   function showRoom(studentName,completed=false) {
     postCompleted=!!completed;
+    accessViewKey=null;
     onScreen = true;
     movementSender?.close();
     movementSender=window.ModoProvaPerformance?.createLatestSender(
@@ -212,10 +217,22 @@
     node.bubbleTimer=setTimeout(()=>node.bubble.classList.add("hidden"),5000);
   }
   function updateAccessView() {
+    // O poll consulta presença a cada 2 s, mas o estado de acesso só precisa
+    // ser atualizado quando muda (ex.: liberação ou finalização). Atualizar
+    // classes e mensagens continuamente pode piscar/deslocar os botões.
+    const key=[postCompleted,approved,busy,!!mp.teacherPreview].join(":");
+    if(accessViewKey===key)return;
+    accessViewKey=key;
     $("lobbyHelpButton").classList.remove("hidden");
     $("lobbyEnterExam").disabled=!approved || busy || postCompleted;
     $("lobbyEnterExam").classList.toggle("hidden",postCompleted||!approved);
-    $("lobbyReviewButton").classList.toggle("hidden",!postCompleted||mp.teacherPreview);
+    const reviewButton=$("lobbyReviewButton");
+    const showReview=postCompleted&&!mp.teacherPreview;
+    // A visibilidade permanece estável ao longo de todas as consultas da
+    // mesma tentativa. Somente o encerramento confirmado habilita a revisão.
+    if(reviewButton.classList.contains("hidden")===showReview){
+      reviewButton.classList.toggle("hidden",!showReview);
+    }
     $("lobbyStatusBadge").textContent=postCompleted?"Avaliação concluída":approved?"Prova liberada":"Aguardando prova";
     $("lobbyStatusBadge").className=postCompleted||approved?"pill ok":"pill";
     displayMessage(postCompleted
