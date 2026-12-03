@@ -10,7 +10,7 @@
     turmas:{title:"Minhas turmas",
       description:"Selecione a turma, defina a avaliação em uso e abra o acompanhamento."},
     painel:{title:"Painel de controle",
-      description:"Tentativas, ocorrências, finalizações e histórico de notas da avaliação selecionada."},
+      description:"Acompanhamento ao vivo, resultados da avaliação e histórico geral de notas."},
     sala:{title:"Sala de espera",
       description:"Turma vinculada, presença, autorizações, pedidos de ajuda e comunicação."},
     questoes:{title:"Questões",
@@ -28,7 +28,7 @@
   const goToLogin=()=>window.location.replace(loginURL);
   // Versionamento único impede combinar o shell atualizado com módulos antigos
   // eventualmente retidos pelo cache do navegador.
-  const appRevision="20261203-controle-turma-tempo-painel-2";
+  const appRevision="20261203-tres-visoes-1";
   const loadScript=src=>new Promise((resolve,reject)=>{
     const script=document.createElement("script");
     script.src=src+"?rev="+encodeURIComponent(appRevision);script.async=false;
@@ -165,6 +165,7 @@
     }
     // O painel mantém somente um alerta leve de ajuda, sem duplicar controles.
     if(page==="painel")await loadScript("teacher-help-summary.js");
+    if(page==="painel")await loadScript("teacher-dashboard-views.js");
     if(page==="turmas")await loadScript("teacher-classes.js");
     // Diagnóstico: falhas assíncronas devem aparecer no próprio painel.
     // Carregamento completo do shell não é garantia de RPC bem-sucedida.
