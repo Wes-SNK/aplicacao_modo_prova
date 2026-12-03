@@ -45,6 +45,22 @@
   const cachePrefix = `modoProva:${cfg.examSlug}${isTeacherPreview ? ":teacherPreview" : ""}`;
   const CACHE_KEY = cachePrefix + ":session";
   const ANSWER_CACHE_KEY = cachePrefix + ":answers";
+  // Enquanto o aluno não concluir a revisão, a sessão de resultado fica
+  // guardada somente nesta aba. Permite recuperá-la após recarregamento.
+  const PENDING_REVIEW_KEY = cachePrefix + ":pendingReview";
+
+  function rememberPendingReview(){
+    if(isTeacherPreview||!state.supervised||!state.sessionToken)return;
+    try{
+      sessionStorage.setItem(PENDING_REVIEW_KEY,JSON.stringify({
+        sessionToken:state.sessionToken,assessmentMode:state.assessmentMode
+      }));
+    }catch{/* O resultado permanece disponível pelo pátio. */}
+  }
+
+  function clearPendingReview(){
+    try{sessionStorage.removeItem(PENDING_REVIEW_KEY);}catch{}
+  }
 
   function showScreen(id) {
     screens.forEach(s => $(s).classList.toggle("hidden", s !== id));
@@ -175,17 +191,19 @@
       }
       hydrate(payload);
       if (payload.status === "submitted" || payload.status === "auto_submitted") {
-        if (state.assessmentMode === "simulation") {
-          let result = null;
-          try {
-            result = await rpc("simulation_result", { p_session_token: cached.sessionToken });
-          } catch {}
-          state.active = false;
-          finishUi("Simulado finalizado. Confira seu resultado abaixo.", result);
-          return true;
-        }
-        clearSessionCache();
-        return false;
+        state.active=false;
+        rememberPendingReview();
+        let result=null;
+        try{
+          result=state.assessmentMode==="simulation"
+            ?await rpc("simulation_result",{p_session_token:cached.sessionToken})
+            :await rpc("student_exam_review",{p_session_token:cached.sessionToken});
+        }catch{/* A tentativa continua finalizada; oferecer recuperação. */}
+        finishUi("Avaliação já finalizada. Confira seu resultado antes de voltar à sala.",
+          result||(state.assessmentMode==="exam"?ownAnswersPreview():null));
+        if(!result)$("postExamMessage").textContent=
+          "Não foi possível carregar a nota agora. Use Verificar resultado para consultar novamente.";
+        return true;
       }
       if (payload.status === "ready") {
         renderRules();
@@ -536,6 +554,7 @@
 
       if (payload.status === "auto_submitted") {
         state.active = false;
+        state.status=payload.status;
         await finishAfterSubmission(state.assessmentMode === "simulation"
           ? "O simulado foi encerrado automaticamente após atingir o limite de ocorrências."
           : "A avaliação foi encerrada automaticamente após atingir o limite de ocorrências.");
@@ -728,6 +747,7 @@
   }
 
   async function finishAfterSubmission(message, submissionResult=null) {
+    rememberPendingReview();
     const isExam=state.assessmentMode==="exam";
     // Exibir imediatamente a nota da resposta de submit_attempt, sem
     // aguardar uma segunda consulta (importante na rede da escola).
@@ -848,7 +868,9 @@
     $("postExamMessage").textContent="";
     renderSimulationResult(simulationData);
     $("btnRefreshExamReview").classList.toggle("hidden",
-      state.assessmentMode!=="exam"||simulationData?.review_released!==false);
+      state.assessmentMode!=="exam"||simulationData?.review_released===true);
+    $("btnRefreshExamReview").textContent=
+      simulationData?.score==null?"Verificar resultado":"Verificar liberação da correção";
     $("fullscreenOverlay").classList.add("hidden");
     $("submitOverlay").classList.add("hidden");
     showScreen("screenFinished");
@@ -996,7 +1018,8 @@
         if(!args)throw new Error("Sessão de revisão indisponível.");
         const review=await rpc("student_exam_review",args);
         renderSimulationResult(review);
-        btn.classList.toggle("hidden",review.review_released!==false);
+        btn.classList.toggle("hidden",review.review_released===true);
+        btn.textContent=review.score==null?"Verificar resultado":"Verificar liberação da correção";
         $("postExamMessage").textContent=review.review_released
           ?"Correção liberada pelo professor.":"O professor ainda não liberou o gabarito.";
       }catch(err){
@@ -1012,6 +1035,7 @@
         const returned=await window.ModeProva.lobbyBridge?.returnCompleted();
         if(!returned)throw new Error("A sessão da sala não foi encontrada neste navegador.");
         state.active=false;
+        clearPendingReview();
         showScreen("screenLobby");
       }catch(err){
         $("postExamMessage").textContent=err.message||"Não foi possível voltar à sala. Chame o professor.";
@@ -1028,12 +1052,39 @@
     window.addEventListener("resize", environmentChecks);
   }
 
+  async function resumePendingReview(){
+    if(isTeacherPreview)return false;
+    let pending=null;
+    try{pending=JSON.parse(sessionStorage.getItem(PENDING_REVIEW_KEY)||"null");}
+    catch{return false;}
+    if(!pending?.sessionToken)return false;
+    try{
+      // O servidor exige token privado e tentativa finalizada. A recuperação
+      // nunca reabre tentativas nem consulta o resultado de outro estudante.
+      const review=await rpc("student_exam_review",{
+        p_session_token:pending.sessionToken
+      });
+      state.sessionToken=pending.sessionToken;
+      state.assessmentMode=review.assessment_mode||pending.assessmentMode||"exam";
+      state.supervised=true;
+      state.status=review.status;
+      state.active=false;
+      finishUi("Avaliação já finalizada. Confira seu resultado abaixo.",review);
+      return true;
+    }catch{
+      // Com rede indisponível, a sala de espera oferece a revisão ao reconectar.
+      return false;
+    }
+  }
+
   async function boot() {
     installUiHandlers();
     installSecurityHandlers();
     try {
       const resumed = await tryResume();
       if (!resumed) {
+        const pendingReview=await resumePendingReview();
+        if(pendingReview)return;
         const completed=await window.ModeProva.lobbyBridge?.resumeCompleted?.().catch(()=>false);
         if(completed){showScreen("screenLobby");return;}
         const waiting = await window.ModeProva.lobbyBridge?.resume(payload => {

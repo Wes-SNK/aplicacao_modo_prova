@@ -548,6 +548,11 @@ th { font-size: .9rem; color: #475569; background: #f8fafc; }
 .lobby-fullscreen-button{border:1px solid #54788a;background:#e4f1ef;color:#173d51;white-space:nowrap;}
 .lobby-fullscreen-button:hover,.lobby-fullscreen-button:focus-visible{background:#c9e3de;}
 .student-lobby #lobbyStudentName {margin:8px 0 2px;color:#354b62;font-size:1rem;}
+.lobby-own-result{
+  margin:4px 0 8px;padding:8px 12px;
+  border:1px solid #98c5ac;border-radius:9px;
+  background:#ecf9f0;color:#16532e;font-weight:700;
+}
 .student-lobby #lobbyConnection {margin:2px 0 8px;}
 .lobby-controls,.lobby-movement,.supervision-toolbar{
  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;

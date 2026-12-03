@@ -26,6 +26,7 @@
   // Evita redesenhar os controles a cada poll de 2 s, que causa
   // oscilação visual no botão de revisão em dispositivos modestos.
   let accessViewKey=null;
+  let gradeRequestedForToken=null;
   function shuffleCuriosities() {
     curiosityQueue=curiosities.map((_,i)=>i);
     for(let i=curiosityQueue.length-1;i>0;i--){
@@ -113,6 +114,10 @@
     $("lobbyAvatars").textContent="";avatarNodes.clear();
     roomTimer = null; onScreen = false; approved = false;postCompleted=false;
     accessViewKey=null;
+    gradeRequestedForToken=null;
+    const ownResult=$("lobbyOwnResult");
+    ownResult.textContent="";
+    ownResult.classList.add("hidden");
     releaseAnnounced=false;
     $("lobbyReleaseNotice").classList.add("hidden");
     $("lobbyEnterExam").classList.add("hidden");
@@ -127,6 +132,7 @@
   function showRoom(studentName,completed=false) {
     postCompleted=!!completed;
     accessViewKey=null;
+    gradeRequestedForToken=null;
     onScreen = true;
     movementSender?.close();
     movementSender=window.ModoProvaPerformance?.createLatestSender(
@@ -153,6 +159,35 @@
     updateAccessView();
     status("Conectando à sala de espera…");
     mp.lobbyChat?.open(token);
+    if(postCompleted)void loadCompletedGrade();
+  }
+
+  async function loadCompletedGrade(){
+    if(!postCompleted||!token||mp.teacherPreview||
+       gradeRequestedForToken===token)return;
+    const requestedToken=token;
+    gradeRequestedForToken=token;
+    const ownResult=$("lobbyOwnResult");
+    ownResult.textContent="Consultando seu resultado...";
+    ownResult.classList.remove("hidden");
+    try{
+      const review=await mp.rpc("student_exam_review",{
+        p_lobby_token:requestedToken
+      });
+      if(token!==requestedToken||!postCompleted||!onScreen)return;
+      if(review.score==null||review.max_score==null)
+        throw new Error("Nota ainda não disponível");
+      const displayed=window.ModoProvaGrades?.display
+        ?window.ModoProvaGrades.display(review.score,review.max_score)
+        :Number(review.score).toLocaleString("pt-BR",{maximumFractionDigits:2})+
+          " / "+Number(review.max_score).toLocaleString("pt-BR");
+      ownResult.textContent="Seu resultado: "+displayed+
+        ". Use Revisar minha prova para consultar suas respostas.";
+    }catch{
+      if(token===requestedToken&&postCompleted&&onScreen)
+        ownResult.textContent=
+          "Resultado salvo. Use Revisar minha prova para consultá-lo.";
+    }
   }
   function makeAvatar() {
     const a=document.createElement("div");
@@ -253,7 +288,9 @@
       $("lobbyHelpButton").textContent = helpPending ? "Cancelar pedido de ajuda" : "Preciso de ajuda";
       status(result.is_active ? "Conectado à escola • atualização automática"
         : "Avaliação temporariamente indisponível.");
+      const wasCompleted=postCompleted;
       postCompleted=postCompleted||!!result.finished;
+      if(!wasCompleted&&postCompleted)void loadCompletedGrade();
       const nowApproved=!postCompleted && !!result.authorized && !!result.is_active;
       const newlyReleased=nowApproved&&!approved;
       approved=nowApproved;
