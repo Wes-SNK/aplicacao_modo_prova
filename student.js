@@ -448,6 +448,26 @@
     return Object.keys(state.pendingSync).length===0;
   }
 
+  // Sincroniza regras mutáveis do servidor sem refazer o login ou a tentativa.
+  // A referência do cronômetro continua sendo o started_at original.
+  async function syncLiveDeadline() {
+    const result=await rpc("student_exam_heartbeat",{
+      p_session_token:state.sessionToken,p_position:state.index+1
+    });
+    if(!result?.ok)throw new Error("Não foi possível verificar o prazo.");
+    if(Object.prototype.hasOwnProperty.call(result,"ends_at"))
+      state.endsAt=result.ends_at||null;
+    if(Object.prototype.hasOwnProperty.call(result,"duration_minutes"))
+      state.durationMinutes=result.duration_minutes;
+    if(Number.isInteger(result.max_occurrences)){
+      state.maxOccurrences=result.max_occurrences;
+      $("occurrenceMax").textContent=state.maxOccurrences;
+    }
+    if(!state.endsAt)$("timer").classList.add("hidden");
+    else $("timer").classList.remove("hidden");
+    return result;
+  }
+
   function startTimer() {
     const timerEl = $("timer");
     if (!state.endsAt) {
@@ -461,7 +481,21 @@
       if (!state.active || !state.endsAt) return;
       const remaining = new Date(state.endsAt).getTime() - Date.now();
       if (remaining <= 0) {
-        timerEl.textContent = "00:00";
+        timerEl.textContent = "Verificando prazo…";
+        // Um professor pode ter concedido mais minutos enquanto este aluno
+        // respondia. Nunca encerrar apenas pelo horário mantido no navegador.
+        try{
+          const actual=await syncLiveDeadline();
+          if(actual.status==="in_progress" &&
+              (!state.endsAt || new Date(state.endsAt).getTime()>Date.now())){
+            if(state.endsAt)setTimeout(tick,500);
+            return;
+          }
+        }catch{
+          // Sem rede, não finalizar prematuramente. O servidor controla a
+          // expiração real e retomará quando a conexão voltar.
+          setTimeout(tick,5000);return;
+        }
         await submitExam("time_expired", true);
         return;
       }
@@ -683,7 +717,19 @@
         : (state.assessmentMode === "simulation" ? "Simulado finalizado. Confira seu resultado abaixo." : "Suas respostas foram enviadas com sucesso."));
     } catch {
       if(reason==="time_expired" && automatic){
-        showViolationToast("Tempo encerrado. A finalização será registrada automaticamente; verificando a conexão.");
+        try{
+          // Proteção de corrida: uma prorrogação pode ocorrer entre a leitura
+          // do cronômetro e a chamada de finalização.
+          const current=await syncLiveDeadline();
+          if(current.status==="in_progress" &&
+             (!state.endsAt || new Date(state.endsAt).getTime()>Date.now())){
+            showViolationToast("O prazo foi atualizado pelo professor. Continue a avaliação.");
+            // Não recomeçar a contagem: usa o novo fim e o início original.
+            setTimeout(startTimer,0);
+            return;
+          }
+        }catch{ /* Uma falha de conexão não perde respostas. */ }
+        showViolationToast("Confirmando o encerramento com o servidor. Suas respostas continuam preservadas.");
         setTimeout(()=>{
           if(state.active && !state.submitting)submitExam("time_expired",true);
         },5000);
@@ -800,10 +846,7 @@
           document.hidden || heartbeatInFlight) return;
       heartbeatInFlight=true;
       try {
-        await rpc("student_exam_heartbeat", {
-          p_session_token: state.sessionToken,
-          p_position: state.index + 1
-        });
+        await syncLiveDeadline();
       } catch {
         // Uma queda de conexão não registra ocorrência nem invalida respostas.
       } finally {
