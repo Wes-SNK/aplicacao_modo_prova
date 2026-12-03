@@ -227,6 +227,7 @@
       for(const value of [
         item.student_name,
         item.class_group||"—",
+        item.exam_title||item.exam_slug||"Avaliação não identificada",
         formatDateTime(item.submitted_at),
         window.ModoProvaGrades.display(item.score,item.max_score),
         item.submission_reason||"Finalização"
@@ -913,10 +914,10 @@
 
   function exportGradeHistoryCsv() {
     if(!dashboardData)return;
-    const header=["Estudante","Turma","Tentativa","Status","Envio","Nota","Máximo","Motivo"];
+    const header=["Estudante","Turma","Avaliação","Identificador da avaliação","Tentativa","Status","Envio","Nota","Máximo","Motivo"];
     const lines=[header.map(csvEscape).join(",")];
     for(const h of dashboardData.grade_history||[]){
-      lines.push([h.student_name,h.class_group,h.attempt_id,h.status,
+      lines.push([h.student_name,h.class_group,h.exam_title||"",h.exam_slug||"",h.attempt_id,h.status,
         h.submitted_at,window.ModoProvaGrades.toTen(h.score,h.max_score) ?? "",h.score==null?"":10,h.submission_reason||""]
         .map(csvEscape).join(","));
     }
