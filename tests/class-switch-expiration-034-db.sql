@@ -18,7 +18,7 @@ INSERT INTO public.exam_supervision(exam_id,class_group,enabled,require_code) VA
 INSERT INTO public.questions(id,exam_id,position,type,stem,options,correct_answer,points,active)
 VALUES('f5000000-0000-4000-8000-000000000007',
 'f5000000-0000-4000-8000-000000000004',1,'objective','Questão do prazo',
-'[{"key":"A","text":"Certa"},{"key":"B","text":"Errada"}]'::jsonb,'A',1,true);
+'[{"key":"A","text":"Certa"},{"key":"B","text":"Errada"},{"key":"C","text":"Outra"},{"key":"D","text":"Outra"}]'::jsonb,'A',1,true);
 INSERT INTO public.attempts(id,exam_id,student_id,status,started_at) VALUES
 ('f5000000-0000-4000-8000-000000000008','f5000000-0000-4000-8000-000000000004',
  'f5000000-0000-4000-8000-000000000001','ready',NULL),
