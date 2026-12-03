@@ -27,4 +27,4 @@ INSERT INTO public.answers(attempt_id,question_id,answer)
 SELECT 'f7000000-0000-4000-8000-000000000201',
  ('f7000000-0000-4000-8000-'||lpad(pos::text,12,'0'))::uuid,
  jsonb_build_object('value', CASE WHEN pos IN (2,5,22) THEN 'B' ELSE 'A' END)
-FROM generate_series(1,13) AS pos;
+FROM generate_series(1,12) AS pos;
