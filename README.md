@@ -758,3 +758,17 @@ A migração `migrations/040_resultado_imediato_revisao.sql` libera exclusivamen
 O botão **Revisar minha prova**, exibido somente a estudantes com tentativa finalizada, agora mantém a visibilidade estável durante as consultas de presença a cada dois segundos. A sala só atualiza os elementos de autorização, revisão e mensagens quando o respectivo estado realmente muda, evitando redesenhos e possível intermitência visual. O estado de tela é reiniciado ao trocar de sessão ou voltar ao pátio. Nenhuma alteração de schema, prova, resposta, nota ou tentativa foi necessária.
 
 Teste de regressão: `tests/lobby-review-stability.test.cjs`, que simula trinta atualizações sem mudança de estado e verifica a permanência do botão.
+
+
+### Recuperação da tela de resultado após a finalização (03/12/2026)
+
+O registro de notas estava correto, mas estudantes com a prova aberta antes da atualização de interface continuaram usando os scripts já carregados no dispositivo: um deploy não substitui o código JavaScript em uma aba em execução. **Quem já finalizou** pode atualizar o pátio e clicar em **Revisar minha prova**; alunos ainda respondendo não devem recarregar a página.
+
+Para futuras aplicações, o resultado da própria tentativa passa a ter caminhos redundantes de recuperação:
+- A confirmação de envio mostra a nota de `submit_attempt` imediatamente, seguida pela revisão obtida da API; encerramentos automáticos por ocorrências consultam o resultado finalizado.
+- A recuperação de `resume_attempt` quando o estado já está `submitted` ou `auto_submitted` **não pula mais a tela de resultado**. Ela exibe a nota, sem reabrir o exame.
+- Um marcador de revisão pendente é mantido **somente no `sessionStorage` da aba**, sem guardar a nota. Após atualizar a página antes de voltar ao pátio, o aplicativo reconsulta a própria tentativa finalizada usando token privado; o marcador desaparece apenas depois de confirmar o retorno.
+- Caso a consulta detalhada falhe, a tela oferece **Verificar resultado**. O pátio também mostra a nota individual, consultada uma vez por sessão concluída, além de **Revisar minha prova**.
+- O servidor continua exigindo tokens privados e tentativa encerrada, sem expor gabarito, acertos por questão ou explicações antes da liberação docente. Não há alterações em notas, tentativas, respostas, tempos nem no histórico.
+
+Cobertura: `tests/resultado-recuperacao-posterior.test.cjs`, `tests/resultado-automatico-040-ui.test.cjs`, além dos testes de integração PostgreSQL existentes.
