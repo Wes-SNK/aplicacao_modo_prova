@@ -170,6 +170,6 @@ test("Regressão: páginas do professor versionam o carregador e seus scripts",(
   assert.match(html,/teacher-pages\.js\?rev=20261203-controle-turma-tempo-2/);
  }
  const loader=read("teacher-pages.js");
- assert.match(loader,/appRevision="20261203-controle-turma-tempo-2"/);
+ assert.match(loader,/appRevision="20261203-controle-turma-tempo-painel-2"/);
  assert.match(loader,/script\.src=src\+"\?rev="/);
 });
