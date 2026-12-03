@@ -13,7 +13,7 @@ test("Login oferece recuperação sem tentar iniciar nova prova",()=>{
   for(const id of ["btnRequestReviewRecovery","reviewRecoveryWaiting",
    "reviewRecoveryMessage","btnCheckReviewRecovery","btnCancelReviewRecovery",
    "btnExitRecoveredReview"])assert.match(html,new RegExp('id="'+id+'"'));
-  assert.match(html,/student\.js\?v=20261203-recuperacao-autorizada-1/);
+  assert.match(html,/student\.js\?v=20261203-correcao-livre-1/);
  }
  assert.match(student,/student_review_recovery_request/);
  assert.match(student,/p_exam_slug:cfg\.examSlug,p_student_name:studentName/);
@@ -55,9 +55,9 @@ test("Somente professor autenticado autoriza após confirmar identidade",()=>{
 });
 test("Painel e sala recarregam scripts de recuperação sem cache antigo",()=>{
  const loader=read("teacher-pages.js");
- assert.match(loader,/appRevision="20261203-recuperacao-autorizada-1"/);
+ assert.match(loader,/appRevision="20261203-correcao-livre-1"/);
  for(const p of ["painel.html","sala-espera.html"]){
   const html=read(p);
-  assert.match(html,/teacher-pages\.js\?rev=20261203-recuperacao-autorizada-1/);
+  assert.match(html,/teacher-pages\.js\?rev=20261203-correcao-livre-1/);
  }
 });
