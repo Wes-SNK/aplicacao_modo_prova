@@ -2,6 +2,16 @@
 
 Aplicação 100% web para avaliações em laboratório. Não exige instalação no computador do aluno.
 
+## Histórico de notas: identificar a avaliação (03/12/2026)
+
+O painel do professor exibe, na tabela **Histórico de notas**, a coluna **Avaliação** antes da data de finalização. O valor é o título armazenado no momento da conclusão, retornado pela RPC `teacher_dashboard` a partir de `grade_history.exam_title`, com `grade_history.exam_slug` como identificador estável. A exportação CSV contém as colunas **Avaliação** e **Identificador da avaliação**.
+
+A consulta continua limitada à avaliação selecionada no painel; não é uma relação global de todas as provas. A implementação não altera valores, tentativas, resultados ou o histórico imutável. Se o professor alterar o nome de uma prova, registros antigos continuam associados ao título original.
+
+Implementação: `migrations/033_identificacao_avaliacao_historico.sql`, `professor-shell.html`, `professor.js`. Testes: `tests/grade-history-exam-label-db.sql`, `tests/grade-history.test.cjs`, regressão do PostgreSQL no GitHub Actions.
+
+---
+
 ## Ajustes pós-simulado e prova bimestral (01/12/2026)
 
 - **Sala de espera:** os avatares e destinatários do chat exibem somente o primeiro nome dos estudantes, retornado pelo servidor para alunos presentes na mesma avaliação. Identificadores internos e histórico de notas não são divulgados aos colegas.
