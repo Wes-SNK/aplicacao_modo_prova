@@ -35,7 +35,7 @@ test("respostas são serializadas com envio e sincronizadas pelo navegador",()=>
  assert.match(sql,/WHERE session_token=p_session_token FOR UPDATE/);
  assert.match(student,/inFlightAnswerSaves/);
  assert.match(student,/await Promise\.allSettled\(\[\.\.\.inFlightAnswerSaves\.values\(\)\]\)/);
- assert.match(student,/if\(!await flushPendingAnswers\(\)\)/);
+ assert.match(student,/reason!=="time_expired" && !await flushPendingAnswers\(\)/);
  assert.match(student,/Não finalize agora/);
  assert.match(student,/cachePending\(q\.id\)/);
 });
