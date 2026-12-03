@@ -820,6 +820,8 @@
     $("btnReturnLobby").textContent="Concluir revisão e voltar à sala de espera";
     $("postExamMessage").textContent="";
     renderSimulationResult(simulationData);
+    $("btnRefreshExamReview").classList.toggle("hidden",
+      state.assessmentMode!=="exam"||simulationData?.review_released!==false);
     $("fullscreenOverlay").classList.add("hidden");
     $("submitOverlay").classList.add("hidden");
     showScreen("screenFinished");
@@ -957,6 +959,23 @@
     $("btnConfirmSubmit").addEventListener("click", () => submitExam("submitted", false));
     $("btnReturnFullscreen").addEventListener("click", requestFullscreen);
     window.ModeProva.openFinishedReview=openFinishedReview;
+    $("btnRefreshExamReview").addEventListener("click",async()=>{
+      const btn=$("btnRefreshExamReview");
+      btn.disabled=true;
+      try{
+        const token=window.ModeProva.lobbyBridge?.reviewToken?.();
+        const args=token?{p_lobby_token:token}
+          :state.sessionToken?{p_session_token:state.sessionToken}:null;
+        if(!args)throw new Error("Sessão de revisão indisponível.");
+        const review=await rpc("student_exam_review",args);
+        renderSimulationResult(review);
+        btn.classList.toggle("hidden",review.review_released!==false);
+        $("postExamMessage").textContent=review.review_released
+          ?"Correção liberada pelo professor.":"O professor ainda não liberou o gabarito.";
+      }catch(err){
+        $("postExamMessage").textContent=err.message||"Não foi possível atualizar a revisão.";
+      }finally{btn.disabled=false;}
+    });
     $("btnReturnLobby").addEventListener("click",async()=>{
       const btn=$("btnReturnLobby");
       if(btn.disabled||!state.supervised)return;
