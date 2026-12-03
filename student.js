@@ -48,6 +48,117 @@
   // Enquanto o aluno não concluir a revisão, a sessão de resultado fica
   // guardada somente nesta aba. Permite recuperá-la após recarregamento.
   const PENDING_REVIEW_KEY = cachePrefix + ":pendingReview";
+  const RECOVERY_REQUEST_KEY = cachePrefix + ":reviewRecovery";
+  let recoveryPolling=null,recoveryChecking=false;
+  let recoveryRequestToken=null;
+
+  function stopRecoveryPolling(){
+    if(recoveryPolling){clearInterval(recoveryPolling);recoveryPolling=null;}
+  }
+
+  function storeRecoveryToken(value){
+    recoveryRequestToken=value;
+    try{
+      if(value)sessionStorage.setItem(RECOVERY_REQUEST_KEY,value);
+      else sessionStorage.removeItem(RECOVERY_REQUEST_KEY);
+    }catch{/* O pedido continua válido no servidor enquanto esta tela estiver aberta. */}
+  }
+
+  function recoveryStatus(message){
+    $("reviewRecoveryMessage").textContent=message;
+  }
+
+  function showRecoveryWaiting(){
+    $("reviewRecoveryWaiting").classList.remove("hidden");
+    $("btnRequestReviewRecovery").disabled=true;
+    recoveryStatus("Aguardando confirmação do professor. A solicitação será consultada automaticamente.");
+  }
+
+  function cancelRecoveryWaiting(){
+    stopRecoveryPolling();
+    storeRecoveryToken(null);
+    $("reviewRecoveryWaiting").classList.add("hidden");
+    $("btnRequestReviewRecovery").disabled=isTeacherPreview;
+  }
+
+  async function checkRecoveryAuthorization(){
+    const current=recoveryRequestToken;
+    if(!current||recoveryChecking||document.hidden)return;
+    recoveryChecking=true;
+    try{
+      const status=await rpc("student_review_recovery_status",{
+        p_request_token:current
+      });
+      if(recoveryRequestToken!==current)return;
+      if(status.status==="approved"){
+        recoveryStatus("Autorização recebida. Abrindo sua revisão…");
+        const review=await rpc("student_review_recovery_access",{
+          p_request_token:current
+        });
+        if(recoveryRequestToken!==current)return;
+        stopRecoveryPolling();
+        state.active=false;
+        state.sessionToken=null;
+        state.supervised=false;
+        state.recoveryToken=current;
+        state.assessmentMode=review.assessment_mode||"exam";
+        state.status=review.status;
+        finishUi("Acesso de consulta autorizado pelo professor. Confira sua nota e as respostas registradas.",review);
+      }else if(status.status==="denied"){
+        cancelRecoveryWaiting();
+        setMessage($("loginMessage"),
+          "O professor não autorizou esta recuperação. Solicite orientação presencialmente.","warn");
+      }else if(status.status==="expired"){
+        cancelRecoveryWaiting();
+        setMessage($("loginMessage"),
+          "A solicitação expirou. Você pode solicitar outra autorização.","warn");
+      }else{
+        recoveryStatus("Aguardando autorização do professor. Permaneça nesta página.");
+      }
+    }catch(err){
+      if(recoveryRequestToken===current){
+        recoveryStatus("Não foi possível consultar agora. Verifique a conexão e use Verificar autorização.");
+      }
+    }finally{recoveryChecking=false;}
+  }
+
+  async function requestRecoveryReview(){
+    if(isTeacherPreview)return;
+    const studentName=$("studentNameInput").value.trim();
+    if(!studentName){
+      setMessage($("loginMessage"),"Informe seu nome completo antes de solicitar a revisão.","warn");
+      return;
+    }
+    const btn=$("btnRequestReviewRecovery");
+    btn.disabled=true;
+    try{
+      const result=await rpc("student_review_recovery_request",{
+        p_exam_slug:cfg.examSlug,p_student_name:studentName
+      });
+      if(!result?.request_token)throw new Error("O servidor não confirmou o pedido.");
+      storeRecoveryToken(result.request_token);
+      setMessage($("loginMessage"),"Solicitação enviada. Aguarde a conferência de identidade pelo professor.","info");
+      showRecoveryWaiting();
+      stopRecoveryPolling();
+      recoveryPolling=setInterval(checkRecoveryAuthorization,5000);
+      await checkRecoveryAuthorization();
+    }catch(err){
+      btn.disabled=false;
+      setMessage($("loginMessage"),humanError(err.message),"error");
+    }
+  }
+
+  async function resumeRecoveryReview(){
+    if(isTeacherPreview)return false;
+    let saved=null;
+    try{saved=sessionStorage.getItem(RECOVERY_REQUEST_KEY);}catch{}
+    if(!saved)return false;
+    storeRecoveryToken(saved);
+    showRecoveryWaiting();
+    recoveryPolling=setInterval(checkRecoveryAuthorization,5000);
+    await checkRecoveryAuthorization();
+    return true;
+  }
 
   function rememberPendingReview(){
     if(isTeacherPreview||!state.supervised||!state.sessionToken)return;
@@ -865,6 +976,7 @@
       : "Confira as respostas antes de encerrar. Se necessário, chame o professor.";
     $("btnReturnLobby").classList.toggle("hidden",!state.supervised||isTeacherPreview);
     $("btnReturnLobby").textContent="Concluir revisão e voltar à sala de espera";
+    $("btnExitRecoveredReview").classList.toggle("hidden",!state.recoveryToken);
     $("postExamMessage").textContent="";
     renderSimulationResult(simulationData);
     $("btnRefreshExamReview").classList.toggle("hidden",
@@ -969,6 +1081,11 @@
     });
 
     $("btnEnter").addEventListener("click", enterWithName);
+    $("btnRequestReviewRecovery").classList.toggle("hidden",isTeacherPreview);
+    $("btnRequestReviewRecovery").disabled=isTeacherPreview;
+    $("btnRequestReviewRecovery").addEventListener("click",requestRecoveryReview);
+    $("btnCheckReviewRecovery").addEventListener("click",checkRecoveryAuthorization);
+    $("btnCancelReviewRecovery").addEventListener("click",cancelRecoveryWaiting);
     $("studentNameInput").addEventListener("keydown", e => {
       if (e.key === "Enter") enterWithName();
     });
@@ -1013,10 +1130,13 @@
       btn.disabled=true;
       try{
         const token=window.ModeProva.lobbyBridge?.reviewToken?.();
-        const args=token?{p_lobby_token:token}
+        const args=state.recoveryToken
+          ?{p_request_token:state.recoveryToken}
+          :token?{p_lobby_token:token}
           :state.sessionToken?{p_session_token:state.sessionToken}:null;
         if(!args)throw new Error("Sessão de revisão indisponível.");
-        const review=await rpc("student_exam_review",args);
+        const review=await rpc(state.recoveryToken
+          ?"student_review_recovery_access":"student_exam_review",args);
         renderSimulationResult(review);
         btn.classList.toggle("hidden",review.review_released===true);
         btn.textContent=review.score==null?"Verificar resultado":"Verificar liberação da correção";
@@ -1025,6 +1145,16 @@
       }catch(err){
         $("postExamMessage").textContent=err.message||"Não foi possível atualizar a revisão.";
       }finally{btn.disabled=false;}
+    });
+    $("btnExitRecoveredReview").addEventListener("click",()=>{
+      stopRecoveryPolling();
+      storeRecoveryToken(null);
+      state.recoveryToken=null;
+      $("studentNameInput").value="";
+      $("reviewRecoveryWaiting").classList.add("hidden");
+      $("btnRequestReviewRecovery").disabled=isTeacherPreview;
+      setMessage($("loginMessage"),"Consulta encerrada. Você pode sair da aplicação.","info");
+      showScreen("screenLogin");
     });
     $("btnReturnLobby").addEventListener("click",async()=>{
       const btn=$("btnReturnLobby");
@@ -1085,6 +1215,7 @@
       if (!resumed) {
         const pendingReview=await resumePendingReview();
         if(pendingReview)return;
+        if(await resumeRecoveryReview())return;
         const completed=await window.ModeProva.lobbyBridge?.resumeCompleted?.().catch(()=>false);
         if(completed){showScreen("screenLobby");return;}
         const waiting = await window.ModeProva.lobbyBridge?.resume(payload => {

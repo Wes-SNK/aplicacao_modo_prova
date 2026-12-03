@@ -772,3 +772,12 @@ Para futuras aplicações, o resultado da própria tentativa passa a ter caminho
 - O servidor continua exigindo tokens privados e tentativa encerrada, sem expor gabarito, acertos por questão ou explicações antes da liberação docente. Não há alterações em notas, tentativas, respostas, tempos nem no histórico.
 
 Cobertura: `tests/resultado-recuperacao-posterior.test.cjs`, `tests/resultado-automatico-040-ui.test.cjs`, além dos testes de integração PostgreSQL existentes.
+
+
+### Recuperação de revisão com autorização do professor (migração 041)
+
+Alunos que **já finalizaram** a avaliação e perderam a sessão anterior, inclusive em outro dispositivo, podem digitar o nome completo cadastrado e clicar em **Já finalizei: solicitar acesso à revisão**. O sistema cria uma solicitação temporária. Em **Painel de controle → Monitoramento** ou **Sala de espera → Monitoramento**, o professor vê o nome e horário e pode **Autorizar revisão** ou **Recusar**, após **confirmar presencialmente a identidade** do aluno. A decisão é registrada no banco. Não é possível abrir outra tentativa por esse fluxo.
+
+O navegador consulta a autorização a cada 5 segundos. Com aprovação, abre a **nota já registrada e a revisão das próprias respostas**, usando a política de proteção de gabarito existente: respostas corretas e explicações só aparecem após liberação docente. O aluno pode encerrar a consulta pelo botão **Encerrar consulta à revisão**; se atualizar a página antes de encerrar, o token temporário guardado no `sessionStorage` permite retomar a consulta enquanto válido. Os pedidos expiram após **45 minutos** e há limite de **4 pedidos por aluno a cada 30 minutos**.
+
+A migração `migrations/041_recuperacao_revisao_autorizada.sql` cria a tabela restrita `exam_review_recovery_requests` (RLS ativo, sem acesso direto de usuários) e cinco funções SQL: solicitação, consulta de status, lista docente, decisão docente e acesso à revisão. O token do pedido é diferente dos tokens originais da prova e do pátio, que **nunca são expostos**. O acesso depende de aprovação docente válida e de tentativa finalizada, apenas para aquela avaliação e estudante. A migração não altera tentativas, notas, respostas nem histórico. Testes automatizados: `tests/review-recovery-041-ui.test.cjs` e `tests/review-recovery-041-db.sql`.
