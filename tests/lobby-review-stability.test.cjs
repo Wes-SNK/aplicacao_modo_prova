@@ -69,7 +69,7 @@ test("Reinicialização de pátio invalida a chave; botão é ocultado corretame
  assert.match(lobby,/if\(accessViewKey===key\)return;/);
  for(const file of ["index.html","preview-aluno.html"]){
    const html=fs.readFileSync(path.join(__dirname,"..",file),"utf8");
-   assert.match(html,/lobby\.js\?v=20261203-recuperacao-nota-1/);
+   assert.match(html,/lobby\.js\?v=20261203-correcao-auto-1/);
    assert.match(html,/id="lobbyReviewButton" class="primary hidden" type="button">Revisar minha prova<\/button>/);
  }
 });
