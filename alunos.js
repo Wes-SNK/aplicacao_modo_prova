@@ -159,12 +159,14 @@
     const previous=additional(editing);
     const changed=!sameClasses(previous,extras);
     const needsConfirm=changed&&(extras.length>0||previous.length>0);
-    if(needsConfirm){
-      const label=extras.length?"Vincular também a: "+extras.join(", "):"Remover os vínculos adicionais";
-      const ok=window.confirm(label+" para "+name+"?\n"+
-        "Esta operação é excepcional. O aluno manterá um único cadastro, "+
-        "e as tentativas e notas existentes não serão apagadas.");
-      if(!ok)return;
+    const primaryChanged=!!editing&&editing.class_group!==group;
+    if(needsConfirm||primaryChanged){
+      const changes=[];
+      if(primaryChanged)changes.push("Trocar turma principal: "+editing.class_group+" → "+group);
+      if(needsConfirm)changes.push(extras.length?"Vincular também a: "+extras.join(", "):"Remover vínculos adicionais");
+      if(!window.confirm(changes.join("\n")+"\n\n"+
+        "O cadastro, as respostas e as notas anteriores serão preservados. "+
+        "Alunos com prova efetivamente em andamento só poderão ser transferidos após o encerramento."))return;
     }
     await doTask(async()=>{
       const result=await trpc("teacher_student_save_with_classes",{
