@@ -240,13 +240,23 @@
         </div>
         <div class="supervision-settings" aria-label="Revisão pós-prova">
           <strong>Correção comentada após a finalização</strong>
-          <p class="field-help">Alunos que concluíram podem conferir as próprias respostas. O gabarito, a nota e as explicações só aparecem quando você liberar a correção. Atenção: não libere enquanto outros alunos estiverem fazendo a prova.</p>
+          <p class="field-help">Alunos que concluíram podem conferir as próprias respostas. A nota aparece após a finalização; o gabarito e as explicações só aparecem quando você liberar a correção. Atenção: não libere enquanto outros alunos estiverem fazendo a prova.</p>
           <div class="toolbar">
             <button id="btnReleaseExamReviewLive" type="button" class="secondary" disabled>Liberar gabarito aos concluintes</button>
             <span id="reviewStatusLive" class="muted">Consultando liberação…</span>
           </div>
           <p id="reviewReleaseMessageLive" class="field-help" role="status" aria-live="polite"></p>
         </div>
+        <section class="supervision-settings" aria-label="Autorizar recuperação de revisão de alunos">
+          <strong>Solicitações de recuperação da revisão</strong>
+          <p class="field-help">Para estudantes que concluíram a prova, mas perderam o acesso à sessão. <strong>Confirme presencialmente a identidade</strong> antes de autorizar. A autorização permite somente consultar a nota e as respostas, sem abrir nova tentativa. Cada pedido expira em 45 minutos.</p>
+          <div class="toolbar">
+            <button id="btnRefreshReviewRecovery" type="button" class="secondary">Atualizar solicitações</button>
+            <span id="reviewRecoveryCount" class="muted" aria-live="polite">Consultando pedidos…</span>
+          </div>
+          <div id="reviewRecoveryRequests" class="review-recovery-requests" aria-live="polite"></div>
+          <p id="reviewRecoveryTeacherMessage" class="field-help" role="status" aria-live="polite"></p>
+        </section>
         <p id="supervisionMessage" class="field-help" role="status" aria-live="polite"></p>
         <div id="supervisionHelpAlert" class="supervision-help-alert hidden" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="supervision-stats" aria-label="Resumo da aplicação">
