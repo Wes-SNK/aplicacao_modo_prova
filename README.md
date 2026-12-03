@@ -781,3 +781,14 @@ Alunos que **já finalizaram** a avaliação e perderam a sessão anterior, incl
 O navegador consulta a autorização a cada 5 segundos. Com aprovação, abre a **nota já registrada e a revisão das próprias respostas**, usando a política de proteção de gabarito existente: respostas corretas e explicações só aparecem após liberação docente. O aluno pode encerrar a consulta pelo botão **Encerrar consulta à revisão**; se atualizar a página antes de encerrar, o token temporário guardado no `sessionStorage` permite retomar a consulta enquanto válido. Os pedidos expiram após **45 minutos** e há limite de **4 pedidos por aluno a cada 30 minutos**.
 
 A migração `migrations/041_recuperacao_revisao_autorizada.sql` cria a tabela restrita `exam_review_recovery_requests` (RLS ativo, sem acesso direto de usuários) e cinco funções SQL: solicitação, consulta de status, lista docente, decisão docente e acesso à revisão. O token do pedido é diferente dos tokens originais da prova e do pátio, que **nunca são expostos**. O acesso depende de aprovação docente válida e de tentativa finalizada, apenas para aquela avaliação e estudante. A migração não altera tentativas, notas, respostas nem histórico. Testes automatizados: `tests/review-recovery-041-ui.test.cjs` e `tests/review-recovery-041-db.sql`.
+
+
+### Correção automática depois de finalizar — 03/12/2026 (migração 042)
+
+**Regra atual, substituindo o bloqueio manual descrito nas migrações 039/040:** assim que uma tentativa de **prova ou simulado** é finalizada, o próprio aluno pode consultar nota, gabarito, identificação de acertos/erros, questões anuladas e explicações. A consulta está disponível na tela de resultado e pelo botão **Revisar minha prova** no pátio. Não há mais ação de **Liberar gabarito aos concluintes** no painel. O acesso à revisão por quem perdeu a sessão continua disponível mediante recuperação autorizada pelo professor e confirmação de identidade, conforme a migração 041; isso é uma operação distinta de liberação de gabarito.
+
+A função `student_exam_review` da migração `migrations/042_correcao_automatica_apos_finalizacao.sql` exige token individual e status `submitted` ou `auto_submitted`. Alunos com tentativa em andamento ou apenas preparada não acessam a correção. A tabela antiga `exam_review_release` é mantida apenas por compatibilidade e não interfere na regra atual; nenhuma nota, resposta, tentativa ou histórico é recalculado.
+
+**Atenção:** alunos que finalizam primeiro podem compartilhar as respostas corretas com colegas ainda em prova. A liberação automática foi adotada por determinação pedagógica expressa.
+
+Cobertura: `tests/correcao-automatica-042-db.sql` e `tests/correcao-automatica-042-ui.test.cjs`, incluindo segurança da sessão, liberação automática, revisão pelo pátio e preservação das notas.

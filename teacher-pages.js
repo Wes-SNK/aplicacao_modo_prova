@@ -28,7 +28,7 @@
   const goToLogin=()=>window.location.replace(loginURL);
   // Versionamento único impede combinar o shell atualizado com módulos antigos
   // eventualmente retidos pelo cache do navegador.
-  const appRevision="20261203-recuperacao-autorizada-1";
+  const appRevision="20261203-correcao-livre-1";
   const loadScript=src=>new Promise((resolve,reject)=>{
     const script=document.createElement("script");
     script.src=src+"?rev="+encodeURIComponent(appRevision);script.async=false;

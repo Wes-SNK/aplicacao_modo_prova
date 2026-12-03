@@ -750,8 +750,8 @@
 
     const released=data.review_released!==false;
     const isExam=state.assessmentMode==="exam";
-    // A nota é exibida imediatamente após a finalização confirmada, mesmo
-    // quando o professor ainda não liberou o gabarito.
+    // Nota, gabarito e explicações ficam disponíveis após finalizar;
+    // o banco impede consulta de tentativas em andamento.
     if(data.score!=null && data.max_score!=null){
       const percentage=data.percentage!=null ? Number(data.percentage)
         :Number(data.max_score)>0 ? Number(data.score)/Number(data.max_score)*100 : 0;
@@ -768,7 +768,7 @@
     if(!released){
       const notice=document.createElement("p");
       notice.className="field-help";
-      notice.textContent="Confira abaixo suas respostas. A nota já está disponível; o gabarito e as explicações aparecerão quando o professor liberar a correção. Não é possível alterar a tentativa finalizada.";
+      notice.textContent="Não foi possível carregar a correção detalhada nesta consulta. Use Verificar resultado e correção para tentar novamente. A tentativa finalizada não pode ser alterada.";
       area.appendChild(notice);
     }
 
@@ -982,7 +982,7 @@
     $("btnRefreshExamReview").classList.toggle("hidden",
       state.assessmentMode!=="exam"||simulationData?.review_released===true);
     $("btnRefreshExamReview").textContent=
-      simulationData?.score==null?"Verificar resultado":"Verificar liberação da correção";
+      "Verificar resultado e correção";
     $("fullscreenOverlay").classList.add("hidden");
     $("submitOverlay").classList.add("hidden");
     showScreen("screenFinished");
@@ -1139,9 +1139,9 @@
           ?"student_review_recovery_access":"student_exam_review",args);
         renderSimulationResult(review);
         btn.classList.toggle("hidden",review.review_released===true);
-        btn.textContent=review.score==null?"Verificar resultado":"Verificar liberação da correção";
+        btn.textContent="Verificar resultado e correção";
         $("postExamMessage").textContent=review.review_released
-          ?"Correção liberada pelo professor.":"O professor ainda não liberou o gabarito.";
+          ?"Resultado e correção atualizados.":"A correção não pôde ser carregada; tente novamente.";
       }catch(err){
         $("postExamMessage").textContent=err.message||"Não foi possível atualizar a revisão.";
       }finally{btn.disabled=false;}

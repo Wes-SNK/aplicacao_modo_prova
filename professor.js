@@ -113,7 +113,6 @@
       const data = await teacherRpc("teacher_dashboard", { p_exam_slug: cfg.examSlug });
       dashboardData = data;
       renderDashboard(data);
-      await refreshReviewStatus();
       await refreshReviewRecoveryRequests();
       $("dashboardMessage").textContent = `Atualizado em ${new Date().toLocaleTimeString("pt-BR")}.`;
     } catch (err) {
@@ -164,7 +163,6 @@
       ? "Há tentativas registradas: é permitido ampliar a duração e o limite de ocorrências, editar o título e a publicação. Reduzir o prazo ou alterar o modo de prova está bloqueado. Tentativas finalizadas não serão reabertas."
       : "Antes do primeiro acesso, todas as configurações podem ser editadas.";
     syncExtraControls(data);
-    displayReviewStatus();
     $("examActiveBadge").textContent = data.is_active ? "Ativa" : "Inativa";
     $("examActiveBadge").className = data.is_active ? "pill ok" : "pill danger";
 
@@ -854,67 +852,6 @@
     }
   }
 
-  let reviewStatus=null,reviewStatusAt=0,reviewStatusBusy=false,reviewReleaseBusy=false;
-
-  function displayReviewStatus(){
-    const simulation=(dashboardData?.assessment_mode||reviewStatus?.assessment_mode)==="simulation";
-    const released=!!reviewStatus?.released;
-    const pending=reviewStatus?.pending??0;
-    const finished=reviewStatus?.finished??0;
-    const summary=simulation
-      ? "O simulado já oferece correção automática ao finalizar."
-      :released
-        ? "Gabarito e explicações liberados aos alunos que finalizaram."
-        :reviewStatus
-          ? "Gabarito bloqueado • "+finished+" finalizado(s) • "+pending+" em andamento."
-          : "Consultando liberação da correção…";
-    for(const [buttonId,statusId] of [
-      ["btnReleaseExamReviewLive","reviewStatusLive"],
-      ["btnReleaseExamReviewSettings","reviewStatusSettings"]
-    ]){
-      const button=$(buttonId);
-      button.disabled=simulation||released||reviewReleaseBusy||!reviewStatus||finished===0;
-      button.textContent=released?"Gabarito liberado":"Liberar gabarito aos concluintes";
-      $(statusId).textContent=summary;
-    }
-  }
-
-  async function refreshReviewStatus(force=false){
-    if(!["painel","avaliacoes","sala"].includes(document.body.dataset.teacherPage))return;
-    if(reviewStatusBusy||(!force&&Date.now()-reviewStatusAt<20000))return;
-    reviewStatusBusy=true;
-    try{
-      reviewStatus=await teacherRpc("teacher_exam_review_status",{p_exam_slug:cfg.examSlug});
-      reviewStatusAt=Date.now();
-      displayReviewStatus();
-    }catch(err){
-      $("reviewStatusLive").textContent="Não foi possível consultar a liberação da correção.";
-      $("reviewStatusSettings").textContent="Não foi possível consultar a liberação da correção.";
-    }finally{reviewStatusBusy=false;}
-  }
-
-  async function releaseExamReview(messageId){
-    if(reviewReleaseBusy||!reviewStatus||reviewStatus.released||
-       reviewStatus.assessment_mode==="simulation")return;
-    const pending=reviewStatus.pending||0;
-    if(!window.confirm(
-      "Liberar GABARITO, NOTAS e EXPLICAÇÕES aos alunos com prova finalizada?\n\n"+
-      (pending?("ATENÇÃO: "+pending+" aluno(s) ainda estão realizando a prova!\n"+
-        "O gabarito pode ser compartilhado e comprometer a aplicação.\n\n"):"")+
-      "A liberação é permanente e não pode ser desfeita. Deseja continuar?"
-    ))return;
-    reviewReleaseBusy=true;
-    displayReviewStatus();
-    try{
-      const r=await teacherRpc("teacher_exam_review_release",{p_exam_slug:cfg.examSlug});
-      if(!r?.ok)throw new Error("Liberação não confirmada.");
-      reviewStatus=null;reviewStatusAt=0;
-      await refreshReviewStatus(true);
-      $(messageId).textContent="Correção detalhada liberada. Alunos concluintes podem abrir ou atualizar a revisão no pátio.";
-    }catch(err){$(messageId).textContent=err.message||"Não foi possível liberar o gabarito.";}
-    finally{reviewReleaseBusy=false;displayReviewStatus();}
-  }
-
   let recoveryListAt=0,recoveryListBusy=false,recoveryDecisionBusy=false;
 
   function renderRecoveryRequests(data){
@@ -1222,10 +1159,6 @@
     $("btnToggleSimuladoOnline").addEventListener("click", toggleSimuladoOnline);
     $("btnRefreshReviewRecovery").addEventListener("click",()=>
       refreshReviewRecoveryRequests(true));
-    $("btnReleaseExamReviewLive").addEventListener("click",()=>
-      releaseExamReview("reviewReleaseMessageLive"));
-    $("btnReleaseExamReviewSettings").addEventListener("click",()=>
-      releaseExamReview("reviewReleaseMessageSettings"));
     $("btnQuickExtendTime").addEventListener("click",()=>
       extendExamTime("quickExtendMinutes","btnQuickExtendTime","quickExtendMessage"));
     $("btnSettingsExtendTime").addEventListener("click",()=>

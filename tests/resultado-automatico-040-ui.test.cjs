@@ -37,7 +37,7 @@ test("O pátio oferece Revisar minha prova somente para tentativas concluídas",
  for(const p of ["index.html","preview-aluno.html"]){
    const html=read(p);
    assert.match(html,/id="lobbyReviewButton" class="primary hidden" type="button">Revisar minha prova<\/button>/);
-   assert.match(html,/student\.js\?v=20261203-recuperacao-autorizada-1/);
+   assert.match(html,/student\.js\?v=20261203-correcao-livre-1/);
  }
  assert.match(lobby,/const showReview=postCompleted&&!mp\.teacherPreview/);
  assert.match(lobby,/mp\.openFinishedReview\?\.\(\)/);
