@@ -206,7 +206,3 @@ BEGIN
 END;$fn$;
 REVOKE ALL ON FUNCTION public._finalize_expired_attempts() FROM PUBLIC,anon,authenticated;
 
--- Executa no servidor mesmo se o aluno fechar o navegador. Agendamento de 1 minuto.
-CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
-SELECT cron.schedule('modo_prova_finalizar_expiradas','* * * * *',
- 'SELECT public._finalize_expired_attempts();');
