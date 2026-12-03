@@ -7,7 +7,7 @@ BEGIN
  JOIN public.questions q ON q.id=ann.question_id
  WHERE ann.exam_id='f7000000-0000-4000-8000-000000000010';
  IF n<>3 THEN RAISE EXCEPTION 'Esperadas três anulações, encontrado %',n;END IF;
- -- 13 questões respondidas; 3 erradas foram anuladas, 10 acertos = 3.25.
+ -- 12 questões respondidas; 2 erradas anuladas, 1 anulada em branco, 10 acertos = 3.25.
  SELECT score,max_score INTO s,m
  FROM public._grade_attempt('f7000000-0000-4000-8000-000000000201');
  IF s<>3.25 OR m<>10 THEN
