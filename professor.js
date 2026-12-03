@@ -143,6 +143,23 @@
       $("examActiveInput").checked = !!data.is_active;
       $("examModeInput").value = data.assessment_mode || "exam";
     }
+    const hasAttempts=(data.attempts||[]).length>0;
+    $("examModeInput").disabled=hasAttempts;
+    // Alterações durante a prova só podem ampliar o prazo e o limite de
+    // ocorrências; o banco também impõe essa regra em caso de sessões antigas.
+    $("examOccurrencesInput").min=hasAttempts?String(data.max_occurrences):"1";
+    for(const option of $("examDurationPreset").options){
+      if(!hasAttempts){option.disabled=false;continue;}
+      const old=data.duration_minutes;
+      option.disabled=old===null
+        ? option.value!=="none"
+        : option.value!=="none" && option.value!=="custom"
+          && Number(option.value)<old;
+    }
+    $("liveSettingsNotice").textContent=hasAttempts
+      ? "Há tentativas registradas: é permitido ampliar a duração e o limite de ocorrências, editar o título e a publicação. Reduzir o prazo ou alterar o modo de prova está bloqueado. Tentativas finalizadas não serão reabertas."
+      : "Antes do primeiro acesso, todas as configurações podem ser editadas.";
+    syncExtraControls(data);
     $("examActiveBadge").textContent = data.is_active ? "Ativa" : "Inativa";
     $("examActiveBadge").className = data.is_active ? "pill ok" : "pill danger";
 
@@ -815,6 +832,65 @@
     $("questionPreviewModal").classList.remove("hidden");
   }
 
+  function syncExtraControls(data=dashboardData) {
+    const duration=data?.duration_minutes;
+    const total=duration==null?"Sem limite de tempo":duration+" min";
+    $("quickExtendCurrent").textContent="Duração total: "+total;
+    for(const [selectId,buttonId] of [
+      ["quickExtendMinutes","btnQuickExtendTime"],
+      ["settingsExtendMinutes","btnSettingsExtendTime"]
+    ]){
+      const extra=Number($(selectId).value);
+      $(buttonId).disabled=quickExtendBusy||duration==null||
+        !Number.isInteger(extra)||extra<1||duration+extra>300;
+      $(buttonId).title=duration==null
+        ?"Não é necessário prorrogar uma avaliação sem limite de tempo."
+        :duration+extra>300?"Duração total máxima: 300 minutos.":"";
+    }
+  }
+
+  let quickExtendBusy=false;
+  async function extendExamTime(selectId,buttonId,messageId) {
+    if(quickExtendBusy||!dashboardData)return;
+    const extra=Number($(selectId).value);
+    const previous=dashboardData.duration_minutes;
+    if(previous==null||!Number.isInteger(extra)||extra<1||previous+extra>300){
+      $(messageId).textContent="Acréscimo inválido ou limite total de 300 minutos excedido.";
+      return;
+    }
+    const running=(dashboardData.attempts||[]).filter(a=>a.status==="in_progress").length;
+    const closed=(dashboardData.attempts||[]).filter(a=>
+      ["submitted","auto_submitted"].includes(a.status)).length;
+    if(!window.confirm(
+      "Conceder MAIS "+extra+" minutos a esta avaliação?\n\n"+
+      "Duração total atual: "+previous+" min.\n"+
+      "Nova duração total: "+(previous+extra)+" min.\n"+
+      "Tentativas em andamento: "+running+".\n"+
+      (closed?closed+" já finalizada(s) não serão reabertas.\n":"")+
+      "O horário de início, respostas, notas e ocorrências serão preservados."
+    ))return;
+    quickExtendBusy=true;
+    syncExtraControls();
+    $(messageId).textContent="Prorrogando prazo…";
+    try{
+      const result=await teacherRpc("teacher_extend_exam_time",{
+        p_exam_slug:cfg.examSlug,p_add_minutes:extra
+      });
+      if(!result?.ok)throw new Error("O servidor não confirmou a prorrogação.");
+      await refreshDashboard();
+      $(messageId).textContent="Prazo ampliado de "+
+        result.previous_duration_minutes+" para "+result.duration_minutes+
+        " minutos. Os cronômetros serão sincronizados automaticamente.";
+      if(settingsDirty)
+        $("settingsMessage").textContent="Há alterações não salvas: revise a duração antes de utilizar Salvar configurações.";
+    }catch(err){
+      $(messageId).textContent=err.message||"Não foi possível ampliar o prazo.";
+    }finally{
+      quickExtendBusy=false;
+      syncExtraControls();
+    }
+  }
+
   async function saveExamSettings() {
     const title = $("examTitleInput").value.trim();
     const selectedDuration = $("examDurationPreset").value;
@@ -837,6 +913,15 @@
       return;
     }
 
+    if((dashboardData?.attempts||[]).length>0 &&
+       ((dashboardData.duration_minutes!==null && duration===null) ||
+        (dashboardData.duration_minutes!==null && duration!==null &&
+          duration>dashboardData.duration_minutes)) &&
+       !window.confirm(
+         "Ampliar a duração total desta avaliação em uso?\n"+
+         "Os horários originais, respostas e notas serão preservados.\n"+
+         "Provas já finalizadas não serão reabertas."
+       ))return;
     $("btnSaveSettings").disabled = true;
     $("settingsMessage").textContent = "Salvando…";
     try {
@@ -991,6 +1076,12 @@
     $("historyNext").addEventListener("click",()=>{historyPage++;rerender();});
     $("btnSaveSettings").addEventListener("click", saveExamSettings);
     $("btnToggleSimuladoOnline").addEventListener("click", toggleSimuladoOnline);
+    $("btnQuickExtendTime").addEventListener("click",()=>
+      extendExamTime("quickExtendMinutes","btnQuickExtendTime","quickExtendMessage"));
+    $("btnSettingsExtendTime").addEventListener("click",()=>
+      extendExamTime("settingsExtendMinutes","btnSettingsExtendTime","settingsExtendMessage"));
+    ["quickExtendMinutes","settingsExtendMinutes"].forEach(id=>
+      $(id).addEventListener("change",()=>syncExtraControls()));
     ["examTitleInput","examDurationPreset","examDurationInput","examOccurrencesInput",
       "examModeInput","examActiveInput"].forEach(id => {
       const el = $(id);

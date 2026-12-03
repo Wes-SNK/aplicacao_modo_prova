@@ -221,6 +221,23 @@
           </div>
           <p class="field-help">O aluno entra diretamente no pátio. Liberar a prova não inicia o cronômetro: ele começa após a confirmação das regras.</p>
         </div>
+        <div class="supervision-settings" aria-label="Prorrogação de tempo da avaliação">
+          <strong>Ampliar o tempo da prova</strong>
+          <p class="field-help">Acrescente minutos ao prazo total de todos os alunos sem reiniciar os cronômetros. Não modifica tentativas já finalizadas.</p>
+          <div class="toolbar">
+            <label for="quickExtendMinutes">Tempo adicional</label>
+            <select id="quickExtendMinutes">
+              <option value="5">+5 minutos</option>
+              <option value="10">+10 minutos</option>
+              <option value="15" selected>+15 minutos</option>
+              <option value="30">+30 minutos</option>
+              <option value="60">+60 minutos</option>
+            </select>
+            <button id="btnQuickExtendTime" type="button" class="primary" disabled>Conceder tempo extra</button>
+            <span id="quickExtendCurrent" class="muted">Consultando duração…</span>
+          </div>
+          <p id="quickExtendMessage" class="field-help" role="status" aria-live="polite"></p>
+        </div>
         <p id="supervisionMessage" class="field-help" role="status" aria-live="polite"></p>
         <div id="supervisionHelpAlert" class="supervision-help-alert hidden" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="supervision-stats" aria-label="Resumo da aplicação">
@@ -369,7 +386,7 @@
               <label for="examDurationInput">Tempo personalizado (5 a 300 minutos)</label>
               <input id="examDurationInput" type="number" min="5" max="300" step="1">
             </div>
-            <p class="field-help">Sem limite: não há cronômetro nem encerramento por tempo. As regras de ocorrência permanecem ativas.</p>
+            <p class="field-help">Sem limite: não há cronômetro nem encerramento por tempo. Durante a aplicação, só é possível ampliar o prazo, nunca reduzi-lo. Cada aluno mantém o horário original de início.</p>
           </div>
           <div>
             <label for="examOccurrencesInput">Limite de ocorrências</label>
@@ -392,9 +409,26 @@
           </label>
         </div>
 
+        <p id="liveSettingsNotice" class="field-help" role="status"></p>
         <div class="settings-actions">
           <span id="settingsMessage" class="muted"></span>
           <button id="btnSaveSettings" class="primary">Salvar configurações</button>
+        </div>
+        <div class="supervision-settings" aria-label="Prorrogação rápida pela configuração">
+          <strong>Prorrogação rápida</strong>
+          <p class="field-help">Aumenta a duração total sem alterar o horário de início dos estudantes, suas respostas ou notas.</p>
+          <div class="toolbar">
+            <label for="settingsExtendMinutes">Adicionar</label>
+            <select id="settingsExtendMinutes">
+              <option value="5">5 minutos</option>
+              <option value="10">10 minutos</option>
+              <option value="15" selected>15 minutos</option>
+              <option value="30">30 minutos</option>
+              <option value="60">60 minutos</option>
+            </select>
+            <button id="btnSettingsExtendTime" type="button" class="secondary" disabled>Conceder tempo extra</button>
+          </div>
+          <p id="settingsExtendMessage" class="field-help" role="status" aria-live="polite"></p>
         </div>
       </section>
 

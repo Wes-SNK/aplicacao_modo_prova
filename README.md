@@ -725,3 +725,13 @@ Por decisão pedagógica, **as questões 2, 5 e 22 da avaliação `prova-4bim-1b
 A migração não edita o texto, a posição, as opções ou os gabaritos das perguntas; não apaga tentativas nem respostas. A correção usa as anulações somente no momento de finalizar e preserva a nota final no histórico permanente. Na instalação, nenhuma prova bimestral havia sido finalizada. A tabela de anulações não concede acesso direto a alunos ou clientes autenticados.
 
 **Testes de regressão:** `tests/annulment-037-fixture.sql` e `tests/annulment-037-db.sql`, incluindo respostas certas, erradas, em branco, outra avaliação sem anulações e arquivamento no histórico.
+
+### Prorrogação do tempo com avaliações em andamento (migração 038)
+
+O professor pode **acrescentar 5, 10, 15, 30 ou 60 minutos** à duração total da avaliação pelo **Acompanhamento ao vivo** ou por **Avaliações e presets → Configurações**. A prorrogação é confirmada antes de salvar. A duração total continua limitada a **300 minutos**. Também é possível escolher uma duração total maior nas configurações (ou retirar o limite de tempo), aumentar o limite de ocorrências, alterar o título e a publicação. Com tentativas existentes, **não é permitido encurtar o prazo, diminuir o limite de ocorrências nem mudar entre prova/simulado**.
+
+A alteração modifica apenas a duração da avaliação em `exams.duration_minutes`, conservando `attempts.started_at`, respostas, ocorrências e histórico. O prazo individual continua sendo **horário original de início + duração total atualizada**. A prorrogação não reabre tentativas encerradas, mesmo quando o encerramento foi automático. O servidor registra as alterações de prazo em `exam_time_extensions`, com data, autor, tempo anterior e tempo novo; essa tabela é restrita, com RLS ativada.
+
+O dispositivo do estudante consulta o prazo atualizado pelo heartbeat a cada 15 segundos. Quando o cronômetro atinge zero, o cliente consulta o servidor antes de enviar a prova. O servidor bloqueia submissões automáticas por prazo antigo, evitando encerramento prematuro por script desatualizado. **Uma aba de aluno aberta antes da publicação desta atualização pode manter o cronômetro antigo na tela até recarregar**, embora o servidor preserve o prazo real. A migração `migrations/038_prorrogacao_avaliacao_em_andamento.sql` deve estar instalada no Supabase para ativar o novo fluxo.
+
+Testes: `tests/time-extension-038-fixture.sql`, `tests/time-extension-038-db.sql` e `tests/time-extension-038-ui.test.cjs`, incluindo prorrogação, limites, proteção contra finalização antecipada, preservação de nota, confirmação do prazo e permissões.
