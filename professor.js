@@ -83,6 +83,8 @@
       }
       if (["painel","avaliacoes"].includes(document.body.dataset.teacherPage))
         startPolling();
+      if (document.body.dataset.teacherPage==="sala")
+        pollTimer=setInterval(()=>refreshReviewRecoveryRequests(),8000);
     } catch (err) {
       setMessage($("teacherLoginMessage"), "Falha no login. Verifique as credenciais.", "error");
     } finally {
@@ -112,6 +114,7 @@
       dashboardData = data;
       renderDashboard(data);
       await refreshReviewStatus();
+      await refreshReviewRecoveryRequests();
       $("dashboardMessage").textContent = `Atualizado em ${new Date().toLocaleTimeString("pt-BR")}.`;
     } catch (err) {
       if (String(err.message).includes("Sessão")) {
@@ -912,6 +915,84 @@
     finally{reviewReleaseBusy=false;displayReviewStatus();}
   }
 
+  let recoveryListAt=0,recoveryListBusy=false,recoveryDecisionBusy=false;
+
+  function renderRecoveryRequests(data){
+    const list=$("reviewRecoveryRequests");
+    list.textContent="";
+    const requests=Array.isArray(data?.requests)?data.requests:[];
+    $("reviewRecoveryCount").textContent=requests.length
+      ?requests.length+" solicitação(ões) pendente(s)"
+      :"Nenhuma solicitação pendente";
+    for(const item of requests){
+      const card=document.createElement("div");
+      card.className="review-recovery-request";
+      const summary=document.createElement("div");
+      const name=document.createElement("strong");
+      name.textContent=item.student_name||"Estudante";
+      const when=document.createElement("span");
+      when.className="muted";
+      when.textContent="Solicitado em "+
+        (item.requested_at?formatDateTime(item.requested_at):"—");
+      summary.append(name,when);
+      const controls=document.createElement("div");
+      controls.className="toolbar";
+      for(const approved of [true,false]){
+        const b=document.createElement("button");
+        b.type="button";
+        b.className=approved?"primary":"secondary";
+        b.textContent=approved?"Autorizar revisão":"Recusar";
+        b.disabled=recoveryDecisionBusy;
+        b.addEventListener("click",()=>decideRecoveryRequest(item,approved));
+        controls.appendChild(b);
+      }
+      card.append(summary,controls);
+      list.appendChild(card);
+    }
+  }
+
+  async function refreshReviewRecoveryRequests(force=false){
+    if(!["painel","sala"].includes(document.body.dataset.teacherPage))return;
+    if(recoveryListBusy||recoveryDecisionBusy||
+       (!force&&Date.now()-recoveryListAt<8000))return;
+    recoveryListBusy=true;
+    try{
+      const data=await teacherRpc("teacher_review_recovery_list",{
+        p_exam_slug:cfg.examSlug
+      });
+      recoveryListAt=Date.now();
+      renderRecoveryRequests(data);
+    }catch(err){
+      $("reviewRecoveryCount").textContent="Não foi possível consultar as solicitações.";
+      $("reviewRecoveryTeacherMessage").textContent=err.message||"Erro ao consultar solicitações.";
+    }finally{recoveryListBusy=false;}
+  }
+
+  async function decideRecoveryRequest(item,approve){
+    if(recoveryDecisionBusy||!item?.id)return;
+    const message=approve
+      ?"Confirme pessoalmente a identidade de "+item.student_name+
+       ". Autorizar acesso SOMENTE à revisão e nota da prova já finalizada?"+
+       "\n\nA autorização expira automaticamente; não haverá nova tentativa."
+      :"Recusar a recuperação solicitada para "+item.student_name+"?";
+    if(!window.confirm(message))return;
+    recoveryDecisionBusy=true;
+    $("reviewRecoveryTeacherMessage").textContent="Registrando decisão…";
+    try{
+      await teacherRpc("teacher_review_recovery_decide",{
+        p_request_id:item.id,p_approve:approve
+      });
+      $("reviewRecoveryTeacherMessage").textContent=approve
+        ?"Autorização concedida. O aluno receberá a revisão automaticamente."
+        :"Solicitação recusada.";
+    }catch(err){
+      $("reviewRecoveryTeacherMessage").textContent=err.message||"Falha na autorização.";
+    }finally{
+      recoveryDecisionBusy=false;
+      await refreshReviewRecoveryRequests(true);
+    }
+  }
+
   let quickExtendBusy=false;
   async function extendExamTime(selectId,buttonId,messageId) {
     if(quickExtendBusy||!dashboardData)return;
@@ -1139,6 +1220,8 @@
     $("historyNext").addEventListener("click",()=>{historyPage++;rerender();});
     $("btnSaveSettings").addEventListener("click", saveExamSettings);
     $("btnToggleSimuladoOnline").addEventListener("click", toggleSimuladoOnline);
+    $("btnRefreshReviewRecovery").addEventListener("click",()=>
+      refreshReviewRecoveryRequests(true));
     $("btnReleaseExamReviewLive").addEventListener("click",()=>
       releaseExamReview("reviewReleaseMessageLive"));
     $("btnReleaseExamReviewSettings").addEventListener("click",()=>
