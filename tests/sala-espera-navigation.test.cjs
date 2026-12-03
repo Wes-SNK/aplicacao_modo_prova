@@ -71,7 +71,7 @@ test("links de páginas mantêm a avaliação ao alternar entre seções",()=>{
  assert.match(loader,/window\.location\.href=path\+target/);
  for(const p of ["turmas.html","painel.html","sala-espera.html","questoes.html","avaliacoes.html","alunos.html"]){
    assert.match(read(p),/data-teacher-page="/);
-   assert.match(read(p),/teacher-pages\.js\?rev=20261201-posprova-1/);
+   assert.match(read(p),/teacher-pages\.js\?rev=20261203-historico-avaliacao-1/);
  }
 });
 
