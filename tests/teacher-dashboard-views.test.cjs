@@ -92,7 +92,7 @@ function environment(){
  vm.runInNewContext(source,context,{filename:"teacher-dashboard-views.js"});
  const click=async tab=>{
    tabs.find(x=>x.dataset.viewTarget===tab).events.click();
-   await Promise.resolve();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+   await new Promise(resolve=>setImmediate(resolve));
  };
  return {ids,get,tabs,panes,calls,downloads,timers,click,events};
 }
@@ -125,12 +125,12 @@ test("Histórico geral filtra turmas e pagina sem perder outras avaliações",as
  const env=environment();
  await env.click("history");
  env.get("generalHistoryNext").events.click();
- for(let i=0;i<4;i++)await Promise.resolve();
+ await new Promise(resolve=>setImmediate(resolve));
  assert.equal(env.calls.at(-1).p_page,2);
  assert.equal(env.get("tableBody").children.length,4);
  env.get("generalHistoryClass").value="TURMA B";
  env.get("generalHistoryClass").events.change();
- for(let i=0;i<5;i++)await Promise.resolve();
+ await new Promise(resolve=>setImmediate(resolve));
  assert.equal(env.calls.at(-1).p_class_group,"TURMA B");
  assert.equal(env.get("tableBody").children.length,12);
 });
@@ -138,7 +138,7 @@ test("Exportação abrange todo o filtro e mantém histórico somente leitura",a
  const env=environment();
  await env.click("history");
  env.get("generalHistoryExport").events.click();
- for(let i=0;i<8;i++)await Promise.resolve();
+ await new Promise(resolve=>setImmediate(resolve));
  assert.equal(env.downloads.length,1);
  assert.equal(env.downloads[0][0],"historico-geral-avaliacoes.csv");
  assert.equal(env.downloads[0][1].split("\r\n").length,25);
