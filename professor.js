@@ -9,6 +9,8 @@
   const $ = id => document.getElementById(id);
   let session = null;
   let dashboardData = null;
+  let attemptsPage = 0;
+  let historyPage = 0;
   let pollTimer = null;
   let resetTarget = null;
   let resumeTarget = null;
@@ -151,9 +153,28 @@
     $("statFinished").textContent = rows.filter(r => ["submitted","auto_submitted"].includes(r.status)).length;
     $("statViolations").textContent = rows.filter(r => (r.occurrences || 0) > 0).length;
 
+    const statusFilter=$("attemptsStatusFilter").value;
+    const search=$("attemptsSearch").value.trim().toLocaleLowerCase("pt-BR");
+    const filtered=rows.filter(r=>
+      (!search || r.student_name.toLocaleLowerCase("pt-BR").includes(search)) &&
+      (!statusFilter || (statusFilter==="finished"
+        ? ["submitted","auto_submitted"].includes(r.status):r.status===statusFilter))
+    ).sort((a,b)=>{
+      const priority={in_progress:0,ready:1,submitted:2,auto_submitted:2};
+      return (priority[a.status]??3)-(priority[b.status]??3)
+        || a.student_name.localeCompare(b.student_name,"pt-BR");
+    });
+    const pageSize=Number($("attemptsPageSize").value)||10;
+    const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+    attemptsPage=Math.min(attemptsPage,totalPages-1);
+    $("attemptsPrev").disabled=attemptsPage===0;
+    $("attemptsNext").disabled=attemptsPage>=totalPages-1;
+    $("attemptsPageLabel").textContent="Página "+(attemptsPage+1)+" de "+totalPages;
+    $("attemptsListSummary").textContent=filtered.length+" de "+rows.length+
+      " tentativas exibidas nos filtros. Ações e registros anteriores permanecem disponíveis.";
     const tbody = $("attemptsTable").querySelector("tbody");
     tbody.textContent = "";
-    rows.forEach(r => {
+    filtered.slice(attemptsPage*pageSize,(attemptsPage+1)*pageSize).forEach(r => {
       const tr = document.createElement("tr");
 
       const tdName = document.createElement("td");
@@ -220,9 +241,19 @@
     const rows=$("gradeHistoryTable").querySelector("tbody");
     rows.textContent="";
     $("gradeHistorySummary").textContent=history.length
-      ? history.length+" finalização(ões) preservada(s), inclusive tentativas anteriores."
-      : "Ainda não há provas finalizadas nesta avaliação.";
-    for(const item of history){
+      ? " — "+history.length+" finalização(ões) preservada(s)"
+      : " — sem registros finalizados";
+    const search=$("historySearch").value.trim().toLocaleLowerCase("pt-BR");
+    const filtered=history.filter(h=>!search ||
+      h.student_name.toLocaleLowerCase("pt-BR").includes(search));
+    const pageSize=Number($("historyPageSize").value)||10;
+    const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+    historyPage=Math.min(historyPage,totalPages-1);
+    $("historyPrev").disabled=historyPage===0;
+    $("historyNext").disabled=historyPage>=totalPages-1;
+    $("historyPageLabel").textContent="Página "+(historyPage+1)+" de "+totalPages;
+    $("historyListSummary").textContent=filtered.length+" de "+history.length+" finalizações exibidas.";
+    for(const item of filtered.slice(historyPage*pageSize,(historyPage+1)*pageSize)){
       const tr=document.createElement("tr");
       for(const value of [
         item.student_name,
@@ -942,6 +973,22 @@
     $("btnRefresh").addEventListener("click", refreshDashboard);
     $("btnExportCsv").addEventListener("click", exportCsv);
     $("btnExportGradeHistory").addEventListener("click",exportGradeHistoryCsv);
+    // Os controles preservam seus filtros e a página selecionada entre atualizações.
+    const rerender=()=>{if(dashboardData)renderDashboard(dashboardData);};
+    ["attemptsSearch","attemptsStatusFilter","attemptsPageSize"].forEach(id=>{
+      $(id).addEventListener(id==="attemptsSearch"?"input":"change",()=>{
+        attemptsPage=0;rerender();
+      });
+    });
+    ["historySearch","historyPageSize"].forEach(id=>{
+      $(id).addEventListener(id==="historySearch"?"input":"change",()=>{
+        historyPage=0;rerender();
+      });
+    });
+    $("attemptsPrev").addEventListener("click",()=>{attemptsPage=Math.max(0,attemptsPage-1);rerender();});
+    $("attemptsNext").addEventListener("click",()=>{attemptsPage++;rerender();});
+    $("historyPrev").addEventListener("click",()=>{historyPage=Math.max(0,historyPage-1);rerender();});
+    $("historyNext").addEventListener("click",()=>{historyPage++;rerender();});
     $("btnSaveSettings").addEventListener("click", saveExamSettings);
     $("btnToggleSimuladoOnline").addEventListener("click", toggleSimuladoOnline);
     ["examTitleInput","examDurationPreset","examDurationInput","examOccurrencesInput",
