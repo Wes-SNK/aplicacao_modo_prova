@@ -92,11 +92,10 @@ BEGIN
  IF a.status NOT IN ('submitted','auto_submitted') THEN
    RAISE EXCEPTION 'A revisão só fica disponível após a finalização';END IF;
  SELECT * INTO e FROM public.exams WHERE id=a.exam_id;
- IF e.assessment_mode<>'exam' THEN
-   RAISE EXCEPTION 'Use a correção do simulado';END IF;
  SELECT coalesce(released,false) INTO v_released
  FROM public.exam_review_release WHERE exam_id=e.id;
- v_released:=coalesce(v_released,false);
+ -- O simulado permanece com correção automática após a finalização.
+ v_released:=e.assessment_mode='simulation' OR coalesce(v_released,false);
  SELECT coalesce(jsonb_agg(jsonb_build_object(
      'position',q.position,'stem',q.stem,'options',q.options,
      'answer',coalesce(ans.answer,'{}'::jsonb),
@@ -119,6 +118,7 @@ BEGIN
  END IF;
  RETURN jsonb_build_object(
     'review_released',v_released,
+    'assessment_mode',e.assessment_mode,
     'exam_title',e.title,
     'status',a.status,
     'score',CASE WHEN v_released THEN a.score ELSE NULL END,
