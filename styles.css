@@ -1122,3 +1122,23 @@ body.lobby-no-scroll{overflow:hidden;}
   border:1px solid #c6d6e2;border-radius:8px;cursor:pointer;}
 .student-extra-class-option input{width:18px;height:18px;}
 #studentEditSelect,#studentAdminClass{width:100%;max-width:100%;}
+
+/* Painel operacional: a consulta extensa é filtrada e paginada, não removida. */
+.dashboard-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0 8px;}
+.dashboard-filters label{display:flex;flex-direction:column;gap:5px;flex:1 1 160px;max-width:320px;font-size:.88rem;font-weight:600;color:#334155;}
+.dashboard-filters input,.dashboard-filters select{width:100%;min-height:40px;}
+.dashboard-filter-summary{margin:7px 0 12px;font-size:.86rem;color:#526274;}
+.dashboard-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0;}
+.dashboard-pagination span{font-size:.88rem;color:#405366;}
+.dashboard-pagination button:disabled{opacity:.5;cursor:not-allowed;}
+.grade-history-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px;border-radius:9px;background:#f0f5f9;cursor:pointer;color:#213f56;}
+.grade-history-toggle span{font-size:.82rem;font-weight:400;color:#4d6174;}
+.grade-history-toggle:hover{background:#e6f0f7;}
+.grade-history-toggle:focus-visible{outline:3px solid #2f75b8;outline-offset:2px;}
+.grade-history-panel[open]{padding-bottom:10px;}
+@media(max-width:620px){
+  .dashboard-filters label{max-width:none;flex:1 1 100%;}
+  .grade-history-toggle{align-items:flex-start;flex-direction:column;}
+  .dashboard-pagination{gap:7px;}
+}
