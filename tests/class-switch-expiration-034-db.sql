@@ -38,12 +38,11 @@ BEGIN
  r:=public.teacher_student_save_with_classes('f5000000-0000-4000-8000-000000000001',
   'CI 034 ALUNO TRANSFERIDO','CI 034 TURMA B','{}'::text[],false);
  IF r->>'ok' <> 'true' THEN RAISE EXCEPTION 'Transferência ready falhou';END IF;
- IF (SELECT class_group FROM public.students
-     WHERE id='f5000000-0000-4000-8000-000000000001')<>'CI 034 TURMA B'
+ -- Autenticado não lê tabelas diretamente: consultar apenas RPCs autorizadas.
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(public.teacher_students_list()) x
+   WHERE x->>'name'='CI 034 ALUNO TRANSFERIDO'
+     AND x->>'class_group'='CI 034 TURMA B')
  THEN RAISE EXCEPTION 'Turma principal não mudou';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.attempts
-     WHERE id='f5000000-0000-4000-8000-000000000008' AND status='ready')
- THEN RAISE EXCEPTION 'Tentativa preparada foi removida';END IF;
  BEGIN
    PERFORM public.teacher_class_set_exam('CI 034 TURMA A','ci-034-new',false);
  EXCEPTION WHEN OTHERS THEN
@@ -54,8 +53,8 @@ BEGIN
  r:=public.teacher_class_set_exam('CI 034 TURMA A','ci-034-new',true);
  IF r->>'ok'<>'true' OR (r->>'pending_attempts')::integer<>2
  THEN RAISE EXCEPTION 'Troca confirmada falhou ou não informou tentativas';END IF;
- IF NOT EXISTS(SELECT 1 FROM public.class_current_exam c JOIN public.exams e ON e.id=c.exam_id
-   WHERE c.class_group='CI 034 TURMA A' AND e.slug='ci-034-new')
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(public.teacher_class_overview()->'classes') c
+   WHERE c->>'class_group'='CI 034 TURMA A' AND c->>'exam_slug'='ci-034-new')
  THEN RAISE EXCEPTION 'Avaliação atual não mudou';END IF;
  -- A turma precisa conseguir reutilizar sua própria avaliação anterior,
  -- ainda que o aluno de teste tenha sido transferido para outra turma.
@@ -70,6 +69,9 @@ SET LOCAL ROLE postgres;
 DO $test$
 DECLARE n integer;
 BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.attempts
+    WHERE id='f5000000-0000-4000-8000-000000000008' AND status='ready')
+ THEN RAISE EXCEPTION 'Tentativa preparada foi removida';END IF;
  n:=public._finalize_expired_attempts();
  IF n<>1 THEN RAISE EXCEPTION 'Deveria finalizar exatamente uma tentativa, obtido %',n;END IF;
  IF NOT EXISTS(SELECT 1 FROM public.attempts a
