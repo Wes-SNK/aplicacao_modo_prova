@@ -62,7 +62,7 @@ test("Política de otimização não pode alterar correção nem criar ocorrênc
   assert.match(student,/record_violation/);
   for(const page of [html,preview]){
     assert.ok(page.indexOf('src="client-performance.js?v=20261126-turma30"') <
-      page.indexOf('src="lobby.js?v=20261203-resultado-auto-1"'));
+      page.indexOf('src="lobby.js?v=20261203-revisao-estavel-1"'));
     assert.doesNotMatch(page,/id="lobbySimpleMode"/);
     assert.match(page,/styles\.css\?v=20261201-posprova-1/);
   }
