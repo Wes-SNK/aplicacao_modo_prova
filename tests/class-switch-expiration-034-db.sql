@@ -57,6 +57,11 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.class_current_exam c JOIN public.exams e ON e.id=c.exam_id
    WHERE c.class_group='CI 034 TURMA A' AND e.slug='ci-034-new')
  THEN RAISE EXCEPTION 'Avaliação atual não mudou';END IF;
+ -- A turma precisa conseguir reutilizar sua própria avaliação anterior,
+ -- ainda que o aluno de teste tenha sido transferido para outra turma.
+ r:=public.teacher_class_set_exam('CI 034 TURMA A','ci-034-old',true);
+ IF r->>'exam_slug'<>'ci-034-old'
+ THEN RAISE EXCEPTION 'Transferência bloqueou reutilização da própria avaliação';END IF;
  IF has_function_privilege('anon','public.teacher_class_set_exam(text,text,boolean)','EXECUTE')
  THEN RAISE EXCEPTION 'Aluno ganhou autorização para trocar avaliação';END IF;
 END;$test$;
