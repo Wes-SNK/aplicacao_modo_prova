@@ -125,9 +125,27 @@
      "? A sala de espera utilizará esta avaliação. As notas de avaliações anteriores serão preservadas."))return;
    saving=true;$("classSetExam").disabled=true;
    try{
-     const result=await trpc("teacher_class_set_exam",{
-       p_class_group:selectedGroup,p_exam_slug:slug
-     });
+     // Exige confirmação adicional apenas se a troca afetar tentativas ou sala ocupada.
+     let result;
+     try{
+       result=await trpc("teacher_class_set_exam",{
+         p_class_group:selectedGroup,p_exam_slug:slug,p_confirm_active:false
+       });
+     }catch(err){
+       if(!String(err.message||"").includes("CONFIRMACAO_TROCA_COM_TENTATIVAS"))throw err;
+       const detail=String(err.message).split("CONFIRMACAO_TROCA_COM_TENTATIVAS:")[1]||"Há alunos ativos.";
+       const confirmed=window.confirm(
+         "Atenção: "+detail.trim()+"\n\n"+
+         "As tentativas já iniciadas permanecerão na prova original, sem exclusão "+
+         "de respostas ou notas. A turma passará a usar a nova avaliação; "+
+         "estudantes na sala precisarão entrar novamente.\n\n"+
+         "Confirmar a alteração mesmo assim?"
+       );
+       if(!confirmed){status("Troca cancelada. Avaliação anterior mantida.");return;}
+       result=await trpc("teacher_class_set_exam",{
+         p_class_group:selectedGroup,p_exam_slug:slug,p_confirm_active:true
+       });
+     }
      if(!result?.ok)throw Error("O servidor não confirmou a seleção.");
      await refresh();
      $("classSelectionWarning").classList.add("hidden");
@@ -135,7 +153,8 @@
    }catch(e){
      status("Não foi possível alterar a avaliação: "+(e.message||e));
      $("classSetExam").disabled=false;
-   }finally{saving=false;}
+   }finally{saving=false;const current=overview.classes.find(c=>c.class_group===selectedGroup);
+     $("classSetExam").disabled=!slug||slug===current?.exam_slug;}
  });
  $("classCopyLink").addEventListener("click",async()=>{
    const url=$("classCopyLink").dataset.url;
