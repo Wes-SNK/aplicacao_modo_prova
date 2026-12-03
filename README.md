@@ -716,3 +716,12 @@ O **Painel de controle** agora possui três abas independentes:
 **Implementação:** `teacher-dashboard-views.js` controla as três abas, carrega o histórico geral somente quando aberto e respeita a sessão autenticada. A migração `migrations/036_historico_geral_paginado.sql` cria a RPC `teacher_grade_history_overview`, concedida somente ao perfil autenticado de professor, com limitação de até 100 resultados por requisição. A visualização não altera provas, notas, respostas ou históricos; os dados são extraídos da tabela histórica permanente. Testes: `tests/teacher-dashboard-views.test.cjs` e `tests/general-grade-history-036-db.sql`.
 
 **Troca de avaliação com tentativas ativas:** segue disponível a ação confirmada `teacher_class_set_exam(p_class_group,p_exam_slug,p_confirm_active)`. Quando existem tentativas preparadas/em andamento ou estudantes presentes na sala, o professor precisa autorizar explicitamente a troca. As tentativas já iniciadas permanecem ligadas à avaliação original, mas a turma passa a utilizar a nova avaliação; nenhum resultado existente é excluído.
+
+
+### Anulação das conversões binário/decimal — prova bimestral de 03/12/2026
+
+Por decisão pedagógica, **as questões 2, 5 e 22 da avaliação `prova-4bim-1b-2026` foram anuladas**. A migração `migrations/037_anular_conversoes_binario_decimal.sql` registra os três itens na tabela restrita `exam_question_annulments` e ajusta `_grade_attempt`: cada questão anulada concede **0,25 ponto bruto a todos os estudantes**, mesmo em branco ou com alternativa incorreta (total **0,75 de 10 pontos**). As demais 37 questões continuam sendo corrigidas normalmente. O total da avaliação permanece 10,0.
+
+A migração não edita o texto, a posição, as opções ou os gabaritos das perguntas; não apaga tentativas nem respostas. A correção usa as anulações somente no momento de finalizar e preserva a nota final no histórico permanente. Na instalação, nenhuma prova bimestral havia sido finalizada. A tabela de anulações não concede acesso direto a alunos ou clientes autenticados.
+
+**Testes de regressão:** `tests/annulment-037-fixture.sql` e `tests/annulment-037-db.sql`, incluindo respostas certas, erradas, em branco, outra avaliação sem anulações e arquivamento no histórico.
