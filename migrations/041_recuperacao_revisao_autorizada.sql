@@ -40,12 +40,15 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'Avaliação não encontrada';END IF;
  SELECT * INTO v_super FROM public.exam_supervision WHERE exam_id=v_exam.id AND enabled;
  IF NOT FOUND THEN RAISE EXCEPTION 'Recuperação indisponível nesta avaliação';END IF;
- SELECT count(*),min(s.id) INTO v_matches,v_student_id
+ SELECT count(*) INTO v_matches
  FROM public.students s WHERE s.active AND
    public._student_in_class(s.id,v_super.class_group)
    AND lower(btrim(s.name))=lower(btrim(p_student_name));
  IF v_matches<>1 THEN
    RAISE EXCEPTION 'Não foi possível identificar um estudante único nesta turma';END IF;
+ SELECT s.id INTO v_student_id FROM public.students s WHERE s.active AND
+   public._student_in_class(s.id,v_super.class_group)
+   AND lower(btrim(s.name))=lower(btrim(p_student_name)) LIMIT 1;
  IF NOT EXISTS(SELECT 1 FROM public.attempts a
     WHERE a.exam_id=v_exam.id AND a.student_id=v_student_id
     AND a.status IN ('submitted','auto_submitted')) THEN
