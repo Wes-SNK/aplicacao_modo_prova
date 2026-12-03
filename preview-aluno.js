@@ -246,6 +246,23 @@
           assessment_mode: preview.mode
         };
       }
+      case "student_exam_review": {
+        validateToken(args);
+        if (!["submitted","auto_submitted"].includes(preview.status))
+          throw new Error("Finalize a prévia antes de revisar.");
+        return {
+          review_released:true,assessment_mode:preview.mode,
+          score:preview.score,max_score:preview.total,
+          percentage:preview.total?Math.round(preview.score/preview.total*1000)/10:0,
+          questions:preview.questions.map(q=>({
+            position:q.position,stem:q.stem,options:q.options,
+            answer:preview.answers[q.id]||{},
+            annulled:false,correct_answer:q.correct_answer,
+            is_correct:preview.answers[q.id]?.value===q.correct_answer,
+            points:q.points,explanation:q.explanation
+          }))
+        };
+      }
       case "simulation_result": {
         validateToken(args);
         if (preview.mode !== "simulation" ||

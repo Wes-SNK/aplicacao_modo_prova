@@ -618,15 +618,24 @@
 
     area.classList.remove("hidden");
 
-    const score = document.createElement("p");
-    score.className = "result-score";
-    score.textContent = `Nota: ${window.ModoProvaGrades.display(data.score,data.max_score)} • ${Number(data.percentage || 0).toFixed(1)}% de acertos`;
-    area.appendChild(score);
+    const released=data.review_released!==false;
+    const isExam=state.assessmentMode==="exam";
+    if(!released){
+      const notice=document.createElement("p");
+      notice.className="field-help";
+      notice.textContent="Confira abaixo as respostas enviadas. O gabarito, a nota e as explicações serão disponibilizados quando o professor liberar a correção. Não é possível alterar a tentativa finalizada.";
+      area.appendChild(notice);
+    }else{
+      const score = document.createElement("p");
+      score.className = "result-score";
+      score.textContent = `Nota: ${window.ModoProvaGrades.display(data.score,data.max_score)} • ${Number(data.percentage || 0).toFixed(1)}% da pontuação`;
+      area.appendChild(score);
+    }
 
     // A prova e o simulado usam bancos independentes. Neste simulado de revisão,
     // as questões têm cinco posições consecutivas por disciplina. O resumo utiliza
     // a posição persistida no banco, mesmo quando a ordem da prova é embaralhada.
-    if (cfg.examSlug === "simulado-4bim-1b-2026" && (data.questions || []).length === 20) {
+    if (!isExam && cfg.examSlug === "simulado-4bim-1b-2026" && (data.questions || []).length === 20) {
       const subjects = [
         { title: "Lógica de Programação", from: 1, to: 5 },
         { title: "HTML/CSS", from: 6, to: 10 },
@@ -664,36 +673,76 @@
 
       const chosen = q.answer?.value || "Sem resposta";
       const answer = document.createElement("p");
-      answer.className = q.is_correct ? "result-ok" : "result-bad";
-      answer.textContent = `Sua resposta: ${chosen} • Gabarito: ${q.correct_answer}`;
-
-      const correctOption = (q.options || []).find(o => o.key === q.correct_answer);
-      const explanation = document.createElement("p");
-      explanation.textContent = correctOption
-        ? `Alternativa correta: ${q.correct_answer}) ${correctOption.text}`
-        : `Alternativa correta: ${q.correct_answer}`;
-
-      box.append(h, answer, explanation);
-      if (q.explanation) {
-        const rationale = document.createElement("p");
-        rationale.className = "result-rationale";
-        rationale.textContent = `Por quê? ${q.explanation}`;
-        box.appendChild(rationale);
+      answer.className = released
+        ? (q.is_correct ? "result-ok" : "result-bad") : "muted";
+      answer.textContent = released
+        ? `Sua resposta: ${chosen} • Gabarito: ${q.correct_answer}`
+        : `Sua resposta registrada: ${chosen}`;
+      box.append(h,answer);
+      if(q.annulled){
+        const annulled=document.createElement("p");
+        annulled.className="result-ok";
+        annulled.textContent="Questão anulada: pontuação integral concedida a todos.";
+        box.appendChild(annulled);
+      }
+      if(released){
+        const correctOption = (q.options || []).find(o => o.key === q.correct_answer);
+        const explanation = document.createElement("p");
+        explanation.textContent = correctOption
+          ? `Alternativa correta: ${q.correct_answer}) ${correctOption.text}`
+          : `Alternativa correta: ${q.correct_answer}`;
+        box.appendChild(explanation);
+        if (q.explanation) {
+          const rationale = document.createElement("p");
+          rationale.className = "result-rationale";
+          rationale.textContent = `Por quê? ${q.explanation}`;
+          box.appendChild(rationale);
+        }
       }
       area.appendChild(box);
     });
   }
 
   async function finishAfterSubmission(message) {
-    let simulationData = null;
-    if (state.assessmentMode === "simulation") {
-      try {
-        simulationData = await rpc("simulation_result", {
-          p_session_token: state.sessionToken
-        });
-      } catch {}
+    let reviewData=null;
+    try{
+      reviewData=state.assessmentMode==="simulation"
+        ? await rpc("simulation_result",{p_session_token:state.sessionToken})
+        : await rpc("student_exam_review",{p_session_token:state.sessionToken});
+    }catch{
+      // A confirmação da finalização já foi persistida no servidor.
+      // Mesmo com oscilação de rede, mostrar apenas respostas locais,
+      // NUNCA gabaritos da prova.
+      if(state.assessmentMode==="exam"){
+        reviewData={
+          review_released:false,
+          questions:state.questions.map((q,i)=>({
+            position:i+1,stem:q.stem,options:q.options,
+            answer:state.answers[q.id]||{}
+          }))
+        };
+      }
     }
-    finishUi(message, simulationData);
+    finishUi(message,reviewData);
+  }
+
+  async function openFinishedReview(){
+    const lobbyToken=window.ModeProva.lobbyBridge?.reviewToken?.();
+    if(!lobbyToken)return;
+    const btn=$("lobbyReviewButton");
+    btn.disabled=true;
+    try{
+      const review=await rpc("student_exam_review",{p_lobby_token:lobbyToken});
+      state.supervised=true;
+      state.assessmentMode=review.assessment_mode||"exam";
+      state.active=false;
+      window.ModeProva.lobbyBridge?.pauseForReview?.();
+      finishUi("Sua avaliação foi concluída. Confira suas respostas antes de voltar ao pátio.",review);
+    }catch(err){
+      $("lobbyConnection").textContent=err.message||"Não foi possível recuperar a revisão. Tente novamente.";
+    }finally{
+      btn.disabled=false;
+    }
   }
 
   async function submitExam(reason = "submitted", automatic = false) {
@@ -765,15 +814,14 @@
     $("finishedMessage").textContent = message;
     $("finishedHeading").textContent = state.assessmentMode === "simulation" ? "Simulado finalizado" : "Avaliação finalizada";
     $("finishedInstruction").textContent = state.supervised
-      ? (state.assessmentMode === "simulation"
-        ? "Revise a correção e depois retorne à sala para aguardar seus colegas."
-        : "Sua prova está encerrada. Volte à sala para aguardar seus colegas.")
-      : (state.assessmentMode === "simulation"?"Revise as questões antes de encerrar.":"Você já pode chamar o professor.");
+      ? "Confira as respostas e depois retorne à sala para aguardar seus colegas."
+      : "Confira as respostas antes de encerrar. Se necessário, chame o professor.";
     $("btnReturnLobby").classList.toggle("hidden",!state.supervised||isTeacherPreview);
-    $("btnReturnLobby").textContent=state.assessmentMode==="simulation"
-      ?"Concluir revisão e voltar à sala de espera":"Voltar à sala de espera";
+    $("btnReturnLobby").textContent="Concluir revisão e voltar à sala de espera";
     $("postExamMessage").textContent="";
     renderSimulationResult(simulationData);
+    $("btnRefreshExamReview").classList.toggle("hidden",
+      state.assessmentMode!=="exam"||simulationData?.review_released!==false);
     $("fullscreenOverlay").classList.add("hidden");
     $("submitOverlay").classList.add("hidden");
     showScreen("screenFinished");
@@ -910,6 +958,24 @@
     $("btnCancelSubmit").addEventListener("click", closeSubmitConfirmation);
     $("btnConfirmSubmit").addEventListener("click", () => submitExam("submitted", false));
     $("btnReturnFullscreen").addEventListener("click", requestFullscreen);
+    window.ModeProva.openFinishedReview=openFinishedReview;
+    $("btnRefreshExamReview").addEventListener("click",async()=>{
+      const btn=$("btnRefreshExamReview");
+      btn.disabled=true;
+      try{
+        const token=window.ModeProva.lobbyBridge?.reviewToken?.();
+        const args=token?{p_lobby_token:token}
+          :state.sessionToken?{p_session_token:state.sessionToken}:null;
+        if(!args)throw new Error("Sessão de revisão indisponível.");
+        const review=await rpc("student_exam_review",args);
+        renderSimulationResult(review);
+        btn.classList.toggle("hidden",review.review_released!==false);
+        $("postExamMessage").textContent=review.review_released
+          ?"Correção liberada pelo professor.":"O professor ainda não liberou o gabarito.";
+      }catch(err){
+        $("postExamMessage").textContent=err.message||"Não foi possível atualizar a revisão.";
+      }finally{btn.disabled=false;}
+    });
     $("btnReturnLobby").addEventListener("click",async()=>{
       const btn=$("btnReturnLobby");
       if(btn.disabled||!state.supervised)return;
