@@ -177,6 +177,9 @@
   async function refresh(force=false){
     if(!["sala","painel"].includes(document.body.dataset.teacherPage) ||
        changing || $("teacherDashboard").classList.contains("hidden"))return;
+    // Fora do acompanhamento ao vivo, não consultar a turma a cada 5 segundos.
+    if(document.body.dataset.teacherPage==="painel" &&
+       window.ModoProvaCurrentControlView && window.ModoProvaCurrentControlView!=="live")return;
     if(loading && !force)return;
     const version=++requestVersion;
     const selectedGroup=classFromUrl()||null;
@@ -296,6 +299,9 @@
   $("supervisionExport").addEventListener("click",exportCsv);
   $("supervisionFilter").addEventListener("input",render);
   window.addEventListener("modo-prova:teacher-ready",refresh);
+  window.addEventListener("modo-prova:control-view-changed",()=>{
+    if(window.ModoProvaCurrentControlView==="live")refresh(true);
+  });
   window.addEventListener("modo-prova:teacher-logout",()=>{
     data=null;requestVersion++;
     $("supervisionRows").textContent="";
