@@ -667,7 +667,8 @@
     closeSubmitConfirmation();
     state.submitting = true;
     try {
-      if(!await flushPendingAnswers()){
+      // Expiração não aguarda gravações locais: o servidor bloqueia respostas após o prazo.
+      if(reason!=="time_expired" && !await flushPendingAnswers()){
         showViolationToast("Há respostas ainda não sincronizadas. Não finalize agora: verifique a conexão e tente novamente.");
         return;
       }
@@ -681,7 +682,14 @@
         ? (state.assessmentMode === "simulation" ? "O tempo do simulado terminou e as respostas foram enviadas." : "O tempo da avaliação terminou e as respostas foram enviadas.")
         : (state.assessmentMode === "simulation" ? "Simulado finalizado. Confira seu resultado abaixo." : "Suas respostas foram enviadas com sucesso."));
     } catch {
-      showViolationToast("Não foi possível enviar a prova agora. Verifique a conexão e tente novamente.");
+      if(reason==="time_expired" && automatic){
+        showViolationToast("Tempo encerrado. A finalização será registrada automaticamente; verificando a conexão.");
+        setTimeout(()=>{
+          if(state.active && !state.submitting)submitExam("time_expired",true);
+        },5000);
+      }else{
+        showViolationToast("Não foi possível enviar a prova agora. Verifique a conexão e tente novamente.");
+      }
     } finally {
       state.submitting = false;
     }

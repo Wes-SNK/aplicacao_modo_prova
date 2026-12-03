@@ -83,6 +83,8 @@ jobs:
           test -s migrations/031_notas_escala_dez.sql
           test -s migrations/032_prova_bimestral_28_10_2.sql
           test -s migrations/033_identificacao_avaliacao_historico.sql
+          test -s migrations/034_troca_confirmada_expiracao_transferencia.sql
+          test -s migrations/035_agendamento_expiracao.sql
       - name: Apply migrations to isolated PostgreSQL and test real authorization rules
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/bootstrap-postgres.sql
@@ -119,3 +121,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/bimestral-difficulty-db.sql
           psql -v ON_ERROR_STOP=1 -f migrations/033_identificacao_avaliacao_historico.sql
           psql -v ON_ERROR_STOP=1 -f tests/grade-history-exam-label-db.sql
+          psql -v ON_ERROR_STOP=1 -f migrations/034_troca_confirmada_expiracao_transferencia.sql
+          psql -v ON_ERROR_STOP=1 -f tests/class-switch-expiration-034-db.sql
