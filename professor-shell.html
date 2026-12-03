@@ -115,7 +115,7 @@
               <label for="presetMode">Modalidade</label>
               <select id="presetMode">
                 <option value="simulation">Simulado (com correção comentada)</option>
-                <option value="exam">Prova (sem gabarito para o aluno)</option>
+                <option value="exam">Prova (correção após finalizar)</option>
               </select>
             </div>
             <div>
@@ -237,15 +237,6 @@
             <span id="quickExtendCurrent" class="muted">Consultando duração…</span>
           </div>
           <p id="quickExtendMessage" class="field-help" role="status" aria-live="polite"></p>
-        </div>
-        <div class="supervision-settings" aria-label="Revisão pós-prova">
-          <strong>Correção comentada após a finalização</strong>
-          <p class="field-help">Alunos que concluíram podem conferir as próprias respostas. A nota aparece após a finalização; o gabarito e as explicações só aparecem quando você liberar a correção. Atenção: não libere enquanto outros alunos estiverem fazendo a prova.</p>
-          <div class="toolbar">
-            <button id="btnReleaseExamReviewLive" type="button" class="secondary" disabled>Liberar gabarito aos concluintes</button>
-            <span id="reviewStatusLive" class="muted">Consultando liberação…</span>
-          </div>
-          <p id="reviewReleaseMessageLive" class="field-help" role="status" aria-live="polite"></p>
         </div>
         <section class="supervision-settings" aria-label="Autorizar recuperação de revisão de alunos">
           <strong>Solicitações de recuperação da revisão</strong>
@@ -432,15 +423,6 @@
         <div class="settings-actions">
           <span id="settingsMessage" class="muted"></span>
           <button id="btnSaveSettings" class="primary">Salvar configurações</button>
-        </div>
-        <div class="supervision-settings" aria-label="Correção após a prova">
-          <strong>Revisão e gabarito dos alunos</strong>
-          <p class="field-help">Revisar respostas é permitido após finalizar; a correção detalhada permanece bloqueada até sua liberação. O desbloqueio é permanente para esta avaliação.</p>
-          <div class="toolbar">
-            <button id="btnReleaseExamReviewSettings" type="button" class="secondary" disabled>Liberar gabarito aos concluintes</button>
-            <span id="reviewStatusSettings" class="muted">Consultando liberação…</span>
-          </div>
-          <p id="reviewReleaseMessageSettings" class="field-help" role="status" aria-live="polite"></p>
         </div>
         <div class="supervision-settings" aria-label="Prorrogação rápida pela configuração">
           <strong>Prorrogação rápida</strong>
