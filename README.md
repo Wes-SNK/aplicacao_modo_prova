@@ -703,3 +703,16 @@ Na área **Questões**, o campo `locked` retornado por `teacher_questions` é in
 - **Painel de controle compacto:** buscas por nome, situação, 10/20/50 registros por página; dados em andamento primeiro. Histórico permanente de notas fica recolhido por padrão e possui sua própria busca e paginação. As exportações CSV continuam incluindo todos os registros da avaliação selecionada, não apenas a página visível.
 - **Migrações necessárias:** `034_troca_confirmada_expiracao_transferencia.sql` e `035_agendamento_expiracao.sql`. Aplicar no projeto Supabase do Modo Prova. A migração 035 requer a extensão `pg_cron`, separada dos testes de integração em PostgreSQL comum.
 - **Teste automatizado:** `tests/class-switch-expiration-034-db.sql` confere troca com confirmação, transferência de matrícula com tentativa preparada, reutilização da avaliação original, finalização por prazo, nota de 0 a 10 e preservação do histórico, sem modificar registros reais.
+
+
+### Atualização 03/12/2026 — três visualizações do Painel de controle
+
+O **Painel de controle** agora possui três abas independentes:
+
+1. **Acompanhamento ao vivo:** quadro de presença, progresso, tempo restante, pedidos de ajuda e liberação dos alunos. O monitoramento deixa de consultar a sala periodicamente quando a aba não está selecionada.
+2. **Resultados da avaliação:** mantém a tabela de tentativas da avaliação em uso, controle de continuidade/nova tentativa, ocorrências, filtros, paginação e o histórico específico da avaliação (recolhível).
+3. **Histórico geral:** consulta consolidada da tabela imutável `grade_history`, abrangendo todas as turmas e avaliações; filtros por nome, turma e avaliação, paginação no Supabase e exportação de todos os resultados filtrados em CSV. Não carrega respostas ou gabaritos.
+
+**Implementação:** `teacher-dashboard-views.js` controla as três abas, carrega o histórico geral somente quando aberto e respeita a sessão autenticada. A migração `migrations/036_historico_geral_paginado.sql` cria a RPC `teacher_grade_history_overview`, concedida somente ao perfil autenticado de professor, com limitação de até 100 resultados por requisição. A visualização não altera provas, notas, respostas ou históricos; os dados são extraídos da tabela histórica permanente. Testes: `tests/teacher-dashboard-views.test.cjs` e `tests/general-grade-history-036-db.sql`.
+
+**Troca de avaliação com tentativas ativas:** segue disponível a ação confirmada `teacher_class_set_exam(p_class_group,p_exam_slug,p_confirm_active)`. Quando existem tentativas preparadas/em andamento ou estudantes presentes na sala, o professor precisa autorizar explicitamente a troca. As tentativas já iniciadas permanecem ligadas à avaliação original, mas a turma passa a utilizar a nova avaliação; nenhum resultado existente é excluído.

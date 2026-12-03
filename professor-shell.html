@@ -164,8 +164,17 @@
           <p id="presetAutofillMessage" class="muted" role="status" aria-live="polite"></p>
         </div>
       </section>
+      <!-- Três visualizações independentes para evitar misturar monitoramento e históricos. -->
+      <section id="teacherControlTabs" data-page-area="painel" class="card teacher-control-tabs" aria-label="Visualizações do painel">
+        <div class="teacher-control-tablist" role="tablist" aria-label="Visualização do painel">
+          <button id="controlTabLive" type="button" role="tab" data-view-target="live" aria-controls="supervisionPanel" aria-selected="true" class="teacher-control-tab active">Acompanhamento ao vivo</button>
+          <button id="controlTabResults" type="button" role="tab" data-view-target="results" aria-controls="resultsView" aria-selected="false" tabindex="-1" class="teacher-control-tab">Resultados da avaliação</button>
+          <button id="controlTabHistory" type="button" role="tab" data-view-target="history" aria-controls="generalHistoryView" aria-selected="false" tabindex="-1" class="teacher-control-tab">Histórico geral</button>
+        </div>
+        <p id="controlViewDescription" class="field-help" aria-live="polite">Presença, liberação das provas e progresso dos alunos nesta turma.</p>
+      </section>
       <!-- Publicação rápida exclusivamente para o simulado de 01/12/2026. -->
-      <section id="simuladoQuickPublish" data-page-area="painel" class="card simulado-quick-publish hidden">
+      <section id="simuladoQuickPublish" data-page-area="painel" data-control-view="live" class="card simulado-quick-publish hidden">
         <div class="section-head">
           <div>
             <h1>Simulado de 1º de dezembro — publicação rápida</h1>
@@ -181,7 +190,7 @@
         <p id="quickSimuladoMessage" class="muted" role="status" aria-live="polite">O simulado não é publicado automaticamente na data. Você decide quando liberar.</p>
       </section>
       <!-- Monitoramento supervisionado; módulo isolado e desativado por padrão. -->
-      <section id="supervisionPanel" data-page-area="sala" class="card supervision-panel">
+      <section id="supervisionPanel" data-page-area="sala" data-control-view="live" class="card supervision-panel">
         <div class="section-head">
           <div>
             <h1>Monitoramento e controle da turma</h1>
@@ -389,7 +398,7 @@
         </div>
       </section>
 
-      <section id="teacherHelpSummary" data-page-area="painel" class="card hidden" aria-label="Pedidos de ajuda da sala de espera">
+      <section id="teacherHelpSummary" data-page-area="painel" data-control-view="live" class="card hidden" aria-label="Pedidos de ajuda da sala de espera">
         <div class="section-head">
           <div>
             <h2>Pedidos de ajuda</h2>
@@ -399,7 +408,7 @@
         </div>
       </section>
 
-      <div data-page-area="painel" class="dashboard-grid">
+      <div data-page-area="painel" data-control-view="live" class="dashboard-grid">
         <div class="card stat"><span>Total</span><strong id="statTotal">0</strong></div>
         <div class="card stat"><span>Em andamento</span><strong id="statProgress">0</strong></div>
         <div class="card stat"><span>Finalizadas</span><strong id="statFinished">0</strong></div>
@@ -474,7 +483,7 @@
         <div id="bankQuestionList" class="question-list bank-question-list"></div>
       </section>
 
-      <section data-page-area="painel" class="card">
+      <section id="resultsView" data-page-area="painel" data-control-view="results" class="card teacher-control-view-hidden" role="tabpanel" aria-labelledby="controlTabResults">
         <div class="section-head">
           <div>
             <h1 id="dashboardTitle">Avaliação</h1>
@@ -555,6 +564,50 @@
             <button id="historyNext" type="button" class="small secondary">Próxima</button>
           </div>
         </details>
+      </section>
+      <section id="generalHistoryView" data-page-area="painel" data-control-view="history" class="card teacher-control-view-hidden" role="tabpanel" aria-labelledby="controlTabHistory">
+        <div class="section-head">
+          <div>
+            <h2>Histórico geral de avaliações</h2>
+            <p class="muted">Notas e finalizações preservadas de todas as turmas e avaliações, inclusive tentativas anteriores. O histórico é somente leitura.</p>
+          </div>
+          <div class="toolbar">
+            <button id="generalHistoryRefresh" type="button" class="secondary">Atualizar</button>
+            <button id="generalHistoryExport" type="button" class="secondary">Exportar CSV filtrado</button>
+          </div>
+        </div>
+        <div class="dashboard-filters" role="group" aria-label="Filtros do histórico geral">
+          <label>Buscar estudante
+            <input id="generalHistorySearch" type="search" placeholder="Nome do estudante…">
+          </label>
+          <label>Turma
+            <select id="generalHistoryClass"><option value="">Todas as turmas</option></select>
+          </label>
+          <label>Avaliação
+            <select id="generalHistoryExam"><option value="">Todas as avaliações</option></select>
+          </label>
+          <label>Linhas por página
+            <select id="generalHistoryPageSize">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+        </div>
+        <p id="generalHistoryStatus" role="status" aria-live="polite" class="dashboard-filter-summary">Abra esta visualização para consultar o histórico geral.</p>
+        <div class="table-wrap">
+          <table id="generalHistoryTable">
+            <thead>
+              <tr><th>Estudante</th><th>Turma</th><th>Avaliação</th><th>Finalização</th><th>Nota (0–10)</th><th>Motivo</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="dashboard-pagination" aria-label="Páginas do histórico geral">
+          <button id="generalHistoryPrev" type="button" class="small secondary">Anterior</button>
+          <span id="generalHistoryPageLabel" aria-live="polite">Página 1 de 1</span>
+          <button id="generalHistoryNext" type="button" class="small secondary">Próxima</button>
+        </div>
       </section>
     </section>
   </main>

@@ -1142,3 +1142,23 @@ body.lobby-no-scroll{overflow:hidden;}
   .grade-history-toggle{align-items:flex-start;flex-direction:column;}
   .dashboard-pagination{gap:7px;}
 }
+
+/* Três visualizações do painel. O monitoramento não compete com tabelas de histórico. */
+.teacher-control-view-hidden{display:none!important;}
+.teacher-control-tabs{padding:13px 16px;margin-bottom:16px;}
+.teacher-control-tablist{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #d8e1eb;padding-bottom:9px;}
+.teacher-control-tab{display:inline-flex;align-items:center;justify-content:center;
+  padding:10px 15px;min-height:43px;border-radius:9px;border:1px solid transparent;
+  background:transparent;color:#36536d;cursor:pointer;font-weight:650;}
+.teacher-control-tab:hover{background:#e9f1f8;}
+.teacher-control-tab.active,.teacher-control-tab[aria-selected="true"]{
+  color:#124f83;background:#e5f2ff;border-color:#8ebbe4;}
+.teacher-control-tab:focus-visible{outline:3px solid #2563a3;outline-offset:2px;}
+#controlViewDescription{margin:10px 0 0;}
+#generalHistoryView h2{margin:0 0 7px;font-size:1.2rem;}
+#generalHistoryTable{min-width:770px;}
+#generalHistoryStatus{min-height:24px;}
+@media(max-width:640px){
+ .teacher-control-tablist{display:grid;grid-template-columns:1fr;}
+ .teacher-control-tab{justify-content:flex-start;width:100%;}
+}
