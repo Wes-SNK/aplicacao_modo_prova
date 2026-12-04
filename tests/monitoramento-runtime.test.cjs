@@ -239,9 +239,9 @@ test("Regressão: páginas do professor versionam o carregador e seus scripts",(
  const read=p=>fs.readFileSync(path.join(repo,p),"utf8");
  for(const page of ["turmas","painel","sala-espera","questoes","avaliacoes","alunos"]){
   const html=read(page+".html");
-  assert.match(html,/teacher-pages\.js\?rev=20261203-correcao-livre-1/);
+  assert.match(html,/teacher-pages\.js\?rev=20261204-filtro-status-1/);
  }
  const loader=read("teacher-pages.js");
- assert.match(loader,/appRevision="20261203-correcao-livre-1"/);
+ assert.match(loader,/appRevision="20261204-filtro-status-1"/);
  assert.match(loader,/script\.src=src\+"\?rev="/);
 });
