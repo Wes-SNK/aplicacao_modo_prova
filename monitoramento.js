@@ -86,6 +86,21 @@
     bar.style.width=window.SupervisionUtils.progressPercent(answered,total)+"%";
     track.appendChild(bar);outer.append(label,track);
   }
+  // Filtragem apenas visual: não interfere nas RPCs, na liberação coletiva,
+  // no CSV nem nos totais de acompanhamento. Inclui alunos desconectados
+  // cujo status da tentativa ainda seja 'in_progress'.
+  function matchesStatus(s,selected){
+    if(selected==="all")return true;
+    if(selected==="in_progress")return s.status==="in_progress";
+    const finished=["submitted","auto_submitted"].includes(s.status);
+    if(selected==="finished")return finished;
+    const waiting=!finished && s.status!=="in_progress" &&
+      (s.waiting || s.status==="ready");
+    if(selected==="waiting")return waiting;
+    if(selected==="not_started")return !finished &&
+      s.status!=="in_progress" && !waiting;
+    return true;
+  }
   function render(){
     if(!data)return;
     $("supervisionStatusBadge").textContent=data.preview_only
@@ -113,9 +128,14 @@
     $("supervisionInProgress").textContent=students.filter(s=>s.status==="in_progress").length;
     $("supervisionFinished").textContent=students.filter(s=>["submitted","auto_submitted"].includes(s.status)).length;
     const filter=$("supervisionFilter").value.trim().toLocaleLowerCase("pt-BR");
+    const selectedStatus=$("supervisionStatusFilter").value||"all";
     const body=$("supervisionRows");
     body.textContent="";
-    const visible=students.filter(s=>s.name.toLocaleLowerCase("pt-BR").includes(filter));
+    const visible=students.filter(s=>
+      s.name.toLocaleLowerCase("pt-BR").includes(filter) &&
+      matchesStatus(s,selectedStatus));
+    $("supervisionVisibleCount").textContent="Exibindo "+visible.length+
+      " de "+students.length+" aluno(s). O filtro não altera os totais, a liberação coletiva ou o CSV.";
     for(const s of visible){
       const tr=document.createElement("tr");
       if(s.help_pending)tr.classList.add("supervision-needs-help");
@@ -146,8 +166,11 @@
     }
     if(!visible.length){
       const empty=document.createElement("tr");
+      const noActive=selectedStatus==="in_progress" && !filter;
       const td=cell(empty,data.class_group
-        ?(students.length?"Nenhum estudante corresponde ao filtro.":"Não há estudantes ativos nesta turma.")
+        ?(students.length
+          ?(noActive?"Nenhum aluno está realizando a prova no momento.":"Nenhum estudante corresponde aos filtros selecionados.")
+          :"Não há estudantes ativos nesta turma.")
         :"Selecione uma turma para visualizar os estudantes.");
       td.colSpan=6;body.appendChild(empty);
     }
@@ -158,6 +181,7 @@
   function showSwitchingClass() {
     data=null;
     $("supervisionRows").textContent="";
+    $("supervisionVisibleCount").textContent="";
     $("supervisionHelpAlert").classList.add("hidden");
     $("supervisionHelpAlert").textContent="";
     for(const id of ["supervisionTotal","supervisionWaiting",
@@ -298,6 +322,7 @@
   $("supervisionAuthorizeAll").addEventListener("click",authorizeAll);
   $("supervisionExport").addEventListener("click",exportCsv);
   $("supervisionFilter").addEventListener("input",render);
+  $("supervisionStatusFilter").addEventListener("change",render);
   window.addEventListener("modo-prova:teacher-ready",refresh);
   window.addEventListener("modo-prova:control-view-changed",()=>{
     if(window.ModoProvaCurrentControlView==="live")refresh(true);
