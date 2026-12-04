@@ -13,7 +13,7 @@ test("Login oferece recuperação sem tentar iniciar nova prova",()=>{
   for(const id of ["btnRequestReviewRecovery","reviewRecoveryWaiting",
    "reviewRecoveryMessage","btnCheckReviewRecovery","btnCancelReviewRecovery",
    "btnExitRecoveredReview"])assert.match(html,new RegExp('id="'+id+'"'));
-  assert.match(html,/student\.js\?v=20261204-filtro-status-1/);
+  assert.match(html,/student\.js\?v=20261203-correcao-livre-1/);
  }
  assert.match(student,/student_review_recovery_request/);
  assert.match(student,/p_exam_slug:cfg\.examSlug,p_student_name:studentName/);
