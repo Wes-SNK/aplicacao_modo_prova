@@ -10,7 +10,7 @@ const path=require("node:path");
 const script=fs.readFileSync(path.resolve(__dirname,"..","monitoramento.js"),"utf8");
 const rules=require("../supervision-utils.js");
 
-function environment({rpcFailure=false,group="TESTE"}={}){
+function environment({rpcFailure=false,group="TESTE",states=[]}={}){
   class FakeElement {
     constructor(tag="div"){
       this.tagName=tag.toUpperCase();
@@ -65,6 +65,7 @@ function environment({rpcFailure=false,group="TESTE"}={}){
   };
   let configuredGroup="TESTE";
   const calls=[];
+  const exports=[];
   const roster=group=>({
     class_group:group,
     configured_class_group:configuredGroup,
@@ -74,9 +75,11 @@ function environment({rpcFailure=false,group="TESTE"}={}){
     is_active:true,
     server_time:new Date().toISOString(),
     students:(studentsByClass[group]||[]).map((name,i)=>({
-      id:"id-"+i,name,class_group:group,active:true,waiting:false,
-      authorized:false,status:"not_started",answered:0,total:5,
-      last_seen:null,occurrences:0
+      id:"id-"+i,name,class_group:group,active:true,
+      waiting:states[i]?.waiting??false,
+      authorized:false,status:states[i]?.status||"not_started",
+      answered:states[i]?.answered??0,total:5,
+      last_seen:states[i]?.last_seen??null,occurrences:0
     }))
   });
   fakeWindow.ModeProva={
@@ -98,7 +101,7 @@ function environment({rpcFailure=false,group="TESTE"}={}){
       if(name==="teacher_supervision_authorize_all")return {ok:true,authorized_count:0};
       throw new Error("RPC inesperada: "+name);
     },
-    downloadText(){}
+    downloadText(...args){exports.push(args);}
   };
   const intervals=[];
   const context={
@@ -111,7 +114,7 @@ function environment({rpcFailure=false,group="TESTE"}={}){
   };
   vm.runInNewContext(script,context,{filename:"monitoramento.js"});
   const settle=async()=>{for(let i=0;i<8;i++)await new Promise(setImmediate);};
-  return {find,calls,settle,intervals,studentsByClass};
+  return {find,calls,settle,intervals,studentsByClass,exports,states};
 }
 
 test("Sala mostra os três estudantes da turma selecionada no contexto da URL",async()=>{
@@ -162,14 +165,83 @@ test("Falha de monitoramento mantém turma selecionada, sem liberar alunos",asyn
  assert.equal(actions.children.length,0);
 });
 
+test("Filtro mostra somente tentativas em andamento, inclusive desconectadas",async()=>{
+  const states=[
+    {status:"in_progress",answered:3,last_seen:"2026-01-01T00:00:00Z"},
+    {status:"submitted",answered:5},
+    {status:"ready",waiting:true,answered:0}
+  ];
+  const {find,calls,settle,intervals,exports}=environment({states});
+  await settle();
+  assert.equal(find("supervisionRows").children.length,3);
+  assert.equal(find("supervisionInProgress").textContent,"1");
+  assert.equal(find("supervisionFinished").textContent,"1");
+  const consulted=calls.filter(x=>x.name==="teacher_supervision_roster_by_class").length;
+
+  find("supervisionStatusFilter").value="in_progress";
+  await find("supervisionStatusFilter").emit("change");
+  assert.equal(find("supervisionRows").children.length,1);
+  assert.equal(find("supervisionRows").children[0].children[0].textContent,"ALUNO TESTE A");
+  assert.equal(find("supervisionRows").children[0].children[4].textContent,"Sem conexão recente");
+  assert.match(find("supervisionVisibleCount").textContent,/Exibindo 1 de 3/);
+  assert.equal(find("supervisionTotal").textContent,"3","Totais da turma não são filtrados");
+  assert.equal(calls.filter(x=>x.name==="teacher_supervision_roster_by_class").length,
+    consulted,"Filtro local não deve adicionar RPCs");
+
+  find("supervisionFilter").value="B";
+  await find("supervisionFilter").emit("input");
+  assert.equal(find("supervisionRows").children.length,1,"Mensagem de lista vazia");
+  assert.match(find("supervisionRows").children[0].children[0].textContent,/Nenhum estudante/);
+  find("supervisionFilter").value="";
+  await find("supervisionFilter").emit("input");
+  assert.equal(find("supervisionRows").children.length,1);
+
+  find("supervisionStatusFilter").value="finished";
+  await find("supervisionStatusFilter").emit("change");
+  assert.equal(find("supervisionRows").children[0].children[0].textContent,"ALUNO TESTE B");
+  find("supervisionStatusFilter").value="waiting";
+  await find("supervisionStatusFilter").emit("change");
+  assert.equal(find("supervisionRows").children[0].children[0].textContent,"ALUNO TESTE C");
+
+  find("supervisionStatusFilter").value="not_started";
+  await find("supervisionStatusFilter").emit("change");
+  assert.match(find("supervisionRows").children[0].children[0].textContent,/Nenhum estudante/);
+  find("supervisionStatusFilter").value="all";
+  await find("supervisionStatusFilter").emit("change");
+  assert.equal(find("supervisionRows").children.length,3);
+
+  find("supervisionStatusFilter").value="in_progress";
+  await find("supervisionStatusFilter").emit("change");
+  await find("supervisionExport").emit("click");
+  assert.equal(exports.length,1);
+  for(const name of ["ALUNO TESTE A","ALUNO TESTE B","ALUNO TESTE C"])
+    assert.match(exports[0][1],new RegExp(name));
+
+  await intervals[0]();
+  await settle();
+  assert.equal(find("supervisionStatusFilter").value,"in_progress");
+  assert.equal(find("supervisionRows").children.length,1);
+});
+
+test("Mensagem específica quando ninguém está realizando",async()=>{
+ const {find,settle}=environment({group:"TESTE"});
+ await settle();
+ find("supervisionStatusFilter").value="in_progress";
+ await find("supervisionStatusFilter").emit("change");
+ assert.equal(find("supervisionRows").children.length,1);
+ assert.match(find("supervisionRows").children[0].children[0].textContent,
+   /Nenhum aluno está realizando/);
+ assert.match(find("supervisionVisibleCount").textContent,/Exibindo 0 de 3/);
+});
+
 test("Regressão: páginas do professor versionam o carregador e seus scripts",()=>{
  const repo=path.resolve(__dirname,"..");
  const read=p=>fs.readFileSync(path.join(repo,p),"utf8");
  for(const page of ["turmas","painel","sala-espera","questoes","avaliacoes","alunos"]){
   const html=read(page+".html");
-  assert.match(html,/teacher-pages\.js\?rev=20261203-correcao-livre-1/);
+  assert.match(html,/teacher-pages\.js\?rev=20261204-filtro-status-1/);
  }
  const loader=read("teacher-pages.js");
- assert.match(loader,/appRevision="20261203-correcao-livre-1"/);
+ assert.match(loader,/appRevision="20261204-filtro-status-1"/);
  assert.match(loader,/script\.src=src\+"\?rev="/);
 });

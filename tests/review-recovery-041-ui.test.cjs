@@ -55,9 +55,9 @@ test("Somente professor autenticado autoriza após confirmar identidade",()=>{
 });
 test("Painel e sala recarregam scripts de recuperação sem cache antigo",()=>{
  const loader=read("teacher-pages.js");
- assert.match(loader,/appRevision="20261203-correcao-livre-1"/);
+ assert.match(loader,/appRevision="20261204-filtro-status-1"/);
  for(const p of ["painel.html","sala-espera.html"]){
   const html=read(p);
-  assert.match(html,/teacher-pages\.js\?rev=20261203-correcao-livre-1/);
+  assert.match(html,/teacher-pages\.js\?rev=20261204-filtro-status-1/);
  }
 });

@@ -792,3 +792,12 @@ A função `student_exam_review` da migração `migrations/042_correcao_automati
 **Atenção:** alunos que finalizam primeiro podem compartilhar as respostas corretas com colegas ainda em prova. A liberação automática foi adotada por determinação pedagógica expressa.
 
 Cobertura: `tests/correcao-automatica-042-db.sql` e `tests/correcao-automatica-042-ui.test.cjs`, incluindo segurança da sessão, liberação automática, revisão pelo pátio e preservação das notas.
+
+
+### Filtro por situação no monitoramento ao vivo — 04/12/2026
+
+Nas páginas **Painel de controle → Acompanhamento ao vivo** e **Sala de espera**, o professor pode combinar a pesquisa pelo nome com o seletor **Situação do aluno**: Todos os alunos, Realizando a prova, Aguardando início, Finalizados e Ainda não iniciaram. A seleção atualiza a tabela imediatamente e permanece durante o monitoramento automático (5 s); a legenda informa quantos alunos estão visíveis em relação ao total da turma.
+
+**Realizando a prova** considera o status de tentativa `in_progress`, inclusive caso o aluno esteja momentaneamente sem conexão, para não ocultar tentativas interrompidas. A coluna Conexão permanece visível para identificar isso. O filtro é exclusivamente de apresentação: não modifica autorizações, duração, respostas, tentativas, notas, indicadores globais, liberação coletiva nem exportação CSV (que continua abrangendo todos os alunos). Não requer migração do banco.
+
+Validação: testes executáveis em `tests/monitoramento-runtime.test.cjs`, cobrindo busca combinada, cinco situações, contador, atualização periódica, desconexões, ausência de alunos em prova e integridade da exportação.
